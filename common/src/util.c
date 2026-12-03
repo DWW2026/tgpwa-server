@@ -328,8 +328,8 @@ tg_status_t tg_hmac_sha256(const void *key, size_t key_len, const void *data, si
     size_t out_len = 0;
     tg_status_t st = TG_ERR_IO;
     if (EVP_MAC_init(mctx, key, key_len, params) == 1 &&
-        EVP_MAC_update(mctx, data, data_len) == 1 &&
-        EVP_MAC_final(mctx, out, &out_len, 32) == 1 && out_len == 32u) {
+        EVP_MAC_update(mctx, data, data_len) == 1 && EVP_MAC_final(mctx, out, &out_len, 32) == 1 &&
+        out_len == 32u) {
         st = TG_OK;
     }
 

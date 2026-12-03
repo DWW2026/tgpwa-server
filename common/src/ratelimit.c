@@ -82,8 +82,7 @@ void tg_rl_daily_init(tg_rl_daily_t *daily, uint32_t limit, uint64_t now_ms)
 
 static void daily_roll(tg_rl_daily_t *daily, uint64_t now_ms)
 {
-    if (now_ms < daily->window_start_ms ||
-        (now_ms - daily->window_start_ms) >= TG_RL_DAY_MS) {
+    if (now_ms < daily->window_start_ms || (now_ms - daily->window_start_ms) >= TG_RL_DAY_MS) {
         daily->window_start_ms = now_ms;
         daily->used = 0;
     }

@@ -19,7 +19,7 @@ extern "C" {
  * публикуется через atomic_store, старый освобождается после последнего ответа. */
 
 typedef struct {
-    char *path;   /* абсолютный, нормализованный */
+    char *path; /* абсолютный, нормализованный */
     uint8_t *data;
     size_t size;
     char mime[64];

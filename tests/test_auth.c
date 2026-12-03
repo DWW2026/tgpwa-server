@@ -204,9 +204,8 @@ static void test_apply_update(void)
     }
     tg_auth_set_api(auth, 777, "abcdef");
 
-    const char *wait_params =
-        "{\"@type\":\"updateAuthorizationState\",\"authorization_state\":"
-        "{\"@type\":\"authorizationStateWaitTdlibParameters\"}}";
+    const char *wait_params = "{\"@type\":\"updateAuthorizationState\",\"authorization_state\":"
+                              "{\"@type\":\"authorizationStateWaitTdlibParameters\"}}";
     char params[2048];
     size_t params_len = 0;
     CHECK(tg_auth_apply_update(auth, wait_params, strlen(wait_params), params, sizeof(params),
@@ -215,9 +214,8 @@ static void test_apply_update(void)
     CHECK(strstr(params, "\"api_id\":777") != NULL);
     CHECK(tg_auth_state(auth) == TG_AUTH_STATE_WAIT_PARAMS);
 
-    const char *wait_code =
-        "{\"@type\":\"updateAuthorizationState\",\"authorization_state\":"
-        "{\"@type\":\"authorizationStateWaitCode\"}}";
+    const char *wait_code = "{\"@type\":\"updateAuthorizationState\",\"authorization_state\":"
+                            "{\"@type\":\"authorizationStateWaitCode\"}}";
     CHECK(tg_auth_apply_update(auth, wait_code, strlen(wait_code), params, sizeof(params),
                                &params_len) == TG_AUTH_UPDATE_STATE);
     CHECK(tg_auth_state(auth) == TG_AUTH_STATE_WAIT_CODE);
@@ -253,9 +251,8 @@ static void test_methods(void)
     CHECK(tg_auth_method_allowed(auth, "getAuthorizationState"));
     CHECK(!tg_auth_method_allowed(auth, "getChats"));
 
-    const char *wait_phone =
-        "{\"@type\":\"updateAuthorizationState\",\"authorization_state\":"
-        "{\"@type\":\"authorizationStateWaitPhoneNumber\"}}";
+    const char *wait_phone = "{\"@type\":\"updateAuthorizationState\",\"authorization_state\":"
+                             "{\"@type\":\"authorizationStateWaitPhoneNumber\"}}";
     char params[256];
     size_t params_len = 0;
     (void)tg_auth_apply_update(auth, wait_phone, strlen(wait_phone), params, sizeof(params),
@@ -264,9 +261,8 @@ static void test_methods(void)
     CHECK(!tg_auth_method_allowed(auth, "checkAuthenticationCode"));
     CHECK(!tg_auth_method_allowed(auth, "getChats"));
 
-    const char *ready =
-        "{\"@type\":\"updateAuthorizationState\",\"authorization_state\":"
-        "{\"@type\":\"authorizationStateReady\"}}";
+    const char *ready = "{\"@type\":\"updateAuthorizationState\",\"authorization_state\":"
+                        "{\"@type\":\"authorizationStateReady\"}}";
     (void)tg_auth_apply_update(auth, ready, strlen(ready), params, sizeof(params), &params_len);
     CHECK(tg_auth_method_allowed(auth, "getChats"));
     CHECK(tg_auth_method_allowed(auth, "sendMessage"));
@@ -297,8 +293,8 @@ static void test_observe_user_agent(const char *dir)
     CHECK((st.st_mode & 077) == 0);
 
     /* Повторный UA устройство не меняет. */
-    CHECK(tg_auth_observe_user_agent(auth, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)")
-          == TG_OK);
+    CHECK(tg_auth_observe_user_agent(
+              auth, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X)") == TG_OK);
     CHECK_STR(tg_auth_device(auth)->device_model, "Pixel 7");
 
     /* Неизвестный UA не фиксируется. */

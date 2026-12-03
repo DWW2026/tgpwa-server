@@ -47,8 +47,8 @@ void tg_push_on_message(tg_push_t *push, const char *json, size_t len);
 tg_status_t tg_push_encrypt(const uint8_t ua_pub[65], const uint8_t auth[16],
                             const uint8_t *payload, size_t len, uint8_t *out, size_t out_size,
                             size_t *out_len);
-tg_status_t tg_push_vapid_jwt(const tg_push_t *push, const char *audience, int64_t now,
-                              char *out, size_t out_size);
+tg_status_t tg_push_vapid_jwt(const tg_push_t *push, const char *audience, int64_t now, char *out,
+                              size_t out_size);
 
 #ifdef __cplusplus
 }

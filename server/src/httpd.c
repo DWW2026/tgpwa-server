@@ -71,7 +71,7 @@ static bool path_is_immutable(const char *rel_path)
 typedef struct {
     int fd;
     bool ws;
-    bool closing;          /* закрыть после отправки текущего ответа */
+    bool closing; /* закрыть после отправки текущего ответа */
     bool keep_alive;
     char peer_ip[INET_ADDRSTRLEN];
     char in[TG_HTTPD_REQUEST_MAX];
@@ -82,7 +82,7 @@ typedef struct {
     const uint8_t *file;
     size_t file_len;
     size_t file_off;
-    int file_fd;          /* медиа из кэша TDLib: отдаётся sendfile() */
+    int file_fd; /* медиа из кэша TDLib: отдаётся sendfile() */
     off_t file_send_off;
     off_t file_send_end;
     uint64_t last_active_ms;
@@ -276,8 +276,8 @@ static bool write_headers(conn_t *c, int status, const char *content_type, size_
 
 static bool send_simple(conn_t *c, int status, const char *json, bool close_after)
 {
-    if (!write_headers(c, status, "application/json; charset=utf-8", strlen(json), "no-store",
-                       NULL, NULL)) {
+    if (!write_headers(c, status, "application/json; charset=utf-8", strlen(json), "no-store", NULL,
+                       NULL)) {
         conn_mark_closing(c);
         return false;
     }
@@ -339,8 +339,8 @@ static bool cookie_get(const tg_http_request_t *req, const char *name, char *out
     const size_t name_len = strlen(name);
     size_t i = 0;
     while (i < header.len) {
-        while (i < header.len && (header.data[i] == ';' || header.data[i] == ' ' ||
-                                  header.data[i] == '\t')) {
+        while (i < header.len &&
+               (header.data[i] == ';' || header.data[i] == ' ' || header.data[i] == '\t')) {
             i++;
         }
         const size_t start = i;
@@ -419,8 +419,7 @@ static login_attempt_t *login_slot(tg_httpd_t *srv, const char *ip, uint64_t now
     for (size_t i = 0; i < TG_HTTPD_LOGIN_SLOTS; i++) {
         login_attempt_t *slot = &srv->logins[i];
         if (slot->used && strcmp(slot->ip, ip) == 0) {
-            if (now_ms > slot->window_ms &&
-                now_ms - slot->window_ms >= TG_HTTPD_LOGIN_WINDOW_MS) {
+            if (now_ms > slot->window_ms && now_ms - slot->window_ms >= TG_HTTPD_LOGIN_WINDOW_MS) {
                 slot->window_ms = now_ms;
                 slot->attempts = 0;
             }
@@ -455,9 +454,8 @@ static bool login_allowed(tg_httpd_t *srv, const char *ip, uint64_t now_ms, uint
     }
     if (retry_after_s != NULL) {
         const uint64_t elapsed = (now_ms > slot->window_ms) ? now_ms - slot->window_ms : 0;
-        const uint64_t left_ms = (elapsed >= TG_HTTPD_LOGIN_WINDOW_MS)
-                                     ? 1u
-                                     : TG_HTTPD_LOGIN_WINDOW_MS - elapsed;
+        const uint64_t left_ms =
+            (elapsed >= TG_HTTPD_LOGIN_WINDOW_MS) ? 1u : TG_HTTPD_LOGIN_WINDOW_MS - elapsed;
         *retry_after_s = (uint32_t)((left_ms + 999u) / 1000u);
     }
     return false;
@@ -481,14 +479,13 @@ static void login_clear(tg_httpd_t *srv, const char *ip, uint64_t now_ms)
 
 static bool write_security_headers(conn_t *c)
 {
-    return out_printf(c,
-                      "X-Content-Type-Options: nosniff\r\n"
-                      "X-Frame-Options: DENY\r\n"
-                      "Referrer-Policy: no-referrer\r\n"
-                      "Content-Security-Policy: default-src 'self'; img-src 'self' data:; "
-                      "media-src 'self'; connect-src 'self'; script-src 'self'; "
-                      "style-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
-                      "form-action 'self'\r\n");
+    return out_printf(c, "X-Content-Type-Options: nosniff\r\n"
+                         "X-Frame-Options: DENY\r\n"
+                         "Referrer-Policy: no-referrer\r\n"
+                         "Content-Security-Policy: default-src 'self'; img-src 'self' data:; "
+                         "media-src 'self'; connect-src 'self'; script-src 'self'; "
+                         "style-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
+                         "form-action 'self'\r\n");
 }
 
 static bool send_login_ok(conn_t *c, const char *token)
@@ -563,8 +560,8 @@ static bool conn_flush(tg_httpd_t *srv, conn_t *c)
     c->out_len = 0;
 
     while (c->file != NULL && c->file_off < c->file_len) {
-        const ssize_t n = send(c->fd, c->file + c->file_off, c->file_len - c->file_off,
-                               MSG_NOSIGNAL);
+        const ssize_t n =
+            send(c->fd, c->file + c->file_off, c->file_len - c->file_off, MSG_NOSIGNAL);
         if (n > 0) {
             c->file_off += (size_t)n;
             continue;
@@ -633,8 +630,8 @@ static bool ws_send_close(conn_t *c, uint16_t code)
     return ok;
 }
 
-static void ws_send_error_reply(conn_t *c, bool have_id, uint64_t id, int code,
-                                const char *message, uint32_t retry_after_ms)
+static void ws_send_error_reply(conn_t *c, bool have_id, uint64_t id, int code, const char *message,
+                                uint32_t retry_after_ms)
 {
     char reply[320];
     int n;
@@ -651,8 +648,7 @@ static void ws_send_error_reply(conn_t *c, bool have_id, uint64_t id, int code,
         n = snprintf(reply, sizeof(reply),
                      "{\"ok\":false,\"error\":{\"code\":%d,\"message\":\"%s\"}}", code, message);
     }
-    if (n < 0 || (size_t)n >= sizeof(reply) ||
-        !ws_send_frame(c, TG_WS_OP_TEXT, reply, (size_t)n)) {
+    if (n < 0 || (size_t)n >= sizeof(reply) || !ws_send_frame(c, TG_WS_OP_TEXT, reply, (size_t)n)) {
         conn_mark_closing(c);
     }
 }
@@ -728,8 +724,7 @@ static bool ws_handshake(tg_httpd_t *srv, conn_t *c, const tg_http_request_t *re
     }
     if (srv->have_origin) {
         tg_str_t origin;
-        if (!tg_http_header_get(req, "Origin", &origin) ||
-            !tg_str_eq_cstr(origin, srv->origin)) {
+        if (!tg_http_header_get(req, "Origin", &origin) || !tg_str_eq_cstr(origin, srv->origin)) {
             return send_error(c, 403, "bad_origin", true);
         }
     }
@@ -864,13 +859,13 @@ static void serve_static(tg_httpd_t *srv, conn_t *c, const tg_http_request_t *re
         return;
     }
     tg_str_t inm;
-    if (tg_http_header_get(req, "If-None-Match", &inm) && inm.len == 66u &&
-        inm.data[0] == '"' && inm.data[65] == '"' && memcmp(inm.data + 1u, etag, 64u) == 0) {
+    if (tg_http_header_get(req, "If-None-Match", &inm) && inm.len == 66u && inm.data[0] == '"' &&
+        inm.data[65] == '"' && memcmp(inm.data + 1u, etag, 64u) == 0) {
         c->file = NULL;
         c->file_len = 0;
         c->file_off = 0;
-        (void)write_headers(c, 304, NULL, 0, file->immutable ? "public, max-age=31536000, immutable"
-                                                            : "no-cache",
+        (void)write_headers(c, 304, NULL, 0,
+                            file->immutable ? "public, max-age=31536000, immutable" : "no-cache",
                             etag, NULL);
         return;
     }
@@ -910,9 +905,9 @@ static bool write_media_headers(conn_t *c, int status, const char *content_type,
                     c->keep_alive ? "keep-alive" : "close")) {
         return false;
     }
-    if (partial && !out_printf(c, "Content-Range: bytes %llu-%llu/%llu\r\n",
-                               (unsigned long long)start, (unsigned long long)end,
-                               (unsigned long long)total)) {
+    if (partial &&
+        !out_printf(c, "Content-Range: bytes %llu-%llu/%llu\r\n", (unsigned long long)start,
+                    (unsigned long long)end, (unsigned long long)total)) {
         return false;
     }
     return out_append(c, "\r\n", 2u);
@@ -959,8 +954,7 @@ static void serve_media(tg_httpd_t *srv, conn_t *c, const tg_http_request_t *req
 
     char path[TG_MEDIA_PATH_MAX];
     uint64_t size = 0;
-    if (srv->media == NULL ||
-        !tg_media_lookup(srv->media, file_id, path, sizeof(path), &size)) {
+    if (srv->media == NULL || !tg_media_lookup(srv->media, file_id, path, sizeof(path), &size)) {
         (void)send_error(c, 404, "file_not_ready", !c->keep_alive);
         return;
     }
@@ -1051,14 +1045,14 @@ static void serve_session(tg_httpd_t *srv, conn_t *c, const tg_http_request_t *r
                                   ? tg_auth_state_tdlib_name(tg_auth_state(srv->auth))
                                   : "authorizationStateClosed";
     const char *version = (srv->vfs != NULL) ? tg_vfs_version(srv->vfs) : "";
-    const int n = snprintf(
-        body, sizeof(body),
-        "{\"authenticated\":%s,\"tdlib_state\":\"%s\","
-        "\"bundle_version\":\"%s\",\"license\":{\"status\":\"%s\",\"paid_until\":\"%s\","
-        "\"grace_until\":\"%s\",\"trial_ends_at\":\"%s\",\"instance_id\":\"%s\"},"
-        "\"official_build\":true}",
-        authenticated ? "true" : "false", tdlib_state, version, status, paid, grace, trial,
-        instance_id);
+    const int n =
+        snprintf(body, sizeof(body),
+                 "{\"authenticated\":%s,\"tdlib_state\":\"%s\","
+                 "\"bundle_version\":\"%s\",\"license\":{\"status\":\"%s\",\"paid_until\":\"%s\","
+                 "\"grace_until\":\"%s\",\"trial_ends_at\":\"%s\",\"instance_id\":\"%s\"},"
+                 "\"official_build\":true}",
+                 authenticated ? "true" : "false", tdlib_state, version, status, paid, grace, trial,
+                 instance_id);
     if (n < 0 || (size_t)n >= sizeof(body)) {
         (void)send_error(c, 500, "internal", true);
         return;
@@ -1077,8 +1071,7 @@ static void serve_push_vapid(tg_httpd_t *srv, conn_t *c, const tg_http_request_t
         return;
     }
     char body[192];
-    const int n = snprintf(body, sizeof(body), "{\"key\":\"%s\"}",
-                           tg_push_public_key(srv->push));
+    const int n = snprintf(body, sizeof(body), "{\"key\":\"%s\"}", tg_push_public_key(srv->push));
     if (n < 0 || (size_t)n >= sizeof(body)) {
         (void)send_error(c, 500, "internal", true);
         return;
@@ -1086,8 +1079,7 @@ static void serve_push_vapid(tg_httpd_t *srv, conn_t *c, const tg_http_request_t
     (void)send_simple(c, 200, body, false);
 }
 
-static void handle_push_subscribe(tg_httpd_t *srv, conn_t *c,
-                                  const tg_http_request_t *req)
+static void handle_push_subscribe(tg_httpd_t *srv, conn_t *c, const tg_http_request_t *req)
 {
     if (!request_session_ok(srv, req)) {
         (void)send_error(c, 403, "unauthorized", !c->keep_alive);
@@ -1110,8 +1102,7 @@ static void handle_push_subscribe(tg_httpd_t *srv, conn_t *c,
     (void)send_simple(c, 200, "{\"ok\":true}", false);
 }
 
-static void handle_push_unsubscribe(tg_httpd_t *srv, conn_t *c,
-                                    const tg_http_request_t *req)
+static void handle_push_unsubscribe(tg_httpd_t *srv, conn_t *c, const tg_http_request_t *req)
 {
     if (!request_session_ok(srv, req)) {
         (void)send_error(c, 403, "unauthorized", !c->keep_alive);

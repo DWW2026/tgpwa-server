@@ -32,7 +32,7 @@ typedef struct {
     tg_str_t target; /* как пришло: /path?query */
     tg_str_t path;   /* без query */
     tg_str_t query;  /* без '?', может быть пустым */
-    tg_str_t body;   /* заполняется транспортным слоем, парсер его не трогает */
+    tg_str_t body; /* заполняется транспортным слоем, парсер его не трогает */
     int version_minor; /* 0 для HTTP/1.0, 1 для HTTP/1.1 */
     tg_http_header_t headers[TG_HTTP_MAX_HEADERS];
     size_t header_count;

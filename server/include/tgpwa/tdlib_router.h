@@ -37,8 +37,8 @@ void tg_tdlib_router_destroy(tg_tdlib_router_t *router);
 /* Разбирает запрос и применяет allowlist/лимиты. Возвращает decision->allowed.
  * При отказе decision заполнена id/method (если их удалось прочитать) и
  * error_code/error/retry_after_ms. */
-bool tg_tdlib_router_check(tg_tdlib_router_t *router, const char *json, size_t len,
-                           uint64_t now_ms, tg_tdlib_decision_t *decision);
+bool tg_tdlib_router_check(tg_tdlib_router_t *router, const char *json, size_t len, uint64_t now_ms,
+                           tg_tdlib_decision_t *decision);
 
 /* Собирает запрос для TDLib: { "@extra": "<id>", ... }. Отвергает запрос,
  * в котором уже есть @extra (TG_ERR_FORMAT). */

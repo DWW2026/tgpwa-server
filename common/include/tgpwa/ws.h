@@ -40,8 +40,8 @@ typedef struct {
  * Отклоняет: RSV != 0, неизвестный opcode, немаркированные/маркированные
  * не с той стороны, фрагментированные управляющие кадры, payload > 125
  * для управляющих, неканоническую длину, payload > max_payload. */
-tg_ws_result_t tg_ws_parse_frame(tg_ws_frame_t *out, uint8_t *buf, size_t len,
-                                 size_t max_payload, bool require_mask);
+tg_ws_result_t tg_ws_parse_frame(tg_ws_frame_t *out, uint8_t *buf, size_t len, size_t max_payload,
+                                 bool require_mask);
 
 /* Sec-WebSocket-Accept из Sec-WebSocket-Key (RFC 6455, 4.2.2).
  * out — минимум 29 байт (28 + NUL). */

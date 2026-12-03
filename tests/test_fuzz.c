@@ -68,10 +68,11 @@ int main(void)
     }
 
     /* Мутации валидных запросов и фреймов: чаще задевают интересные ветки. */
-    static const char http_seed[] =
-        "GET /assets/app.js HTTP/1.1\r\nHost: example.test\r\n"
-        "Connection: keep-alive\r\n\r\n";
-    static const uint8_t ws_seed[] = { 0x81, 0x85, 0x01, 0x02, 0x03, 0x04, 'h', 'e', 'l', 'l', 'o' };
+    static const char http_seed[] = "GET /assets/app.js HTTP/1.1\r\nHost: example.test\r\n"
+                                    "Connection: keep-alive\r\n\r\n";
+    static const uint8_t ws_seed[] = {
+        0x81, 0x85, 0x01, 0x02, 0x03, 0x04, 'h', 'e', 'l', 'l', 'o'
+    };
     for (unsigned i = 0; i < ITERATIONS / 4u; i++) {
         size_t len = sizeof(http_seed) - 1u;
         memcpy(buf, http_seed, len);

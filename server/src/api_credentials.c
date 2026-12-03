@@ -131,8 +131,8 @@ tg_status_t tg_api_credentials_save(const char *path, const uint8_t key[TG_AEAD_
         return st;
     }
 
-    uint8_t file[TG_API_CRED_MAGIC_LEN + TG_AEAD_NONCE_LEN + TG_API_CRED_PLAIN_MAX +
-                 TG_AEAD_TAG_LEN];
+    uint8_t
+        file[TG_API_CRED_MAGIC_LEN + TG_AEAD_NONCE_LEN + TG_API_CRED_PLAIN_MAX + TG_AEAD_TAG_LEN];
     memcpy(file, TG_API_CRED_MAGIC, TG_API_CRED_MAGIC_LEN);
     uint8_t *nonce = file + TG_API_CRED_MAGIC_LEN;
     uint8_t *ct = nonce + TG_AEAD_NONCE_LEN;
@@ -209,8 +209,8 @@ tg_status_t tg_api_credentials_load(const char *path, const uint8_t key[TG_AEAD_
         (void)close(fd);
         return TG_ERR_FORMAT;
     }
-    uint8_t file[TG_API_CRED_MAGIC_LEN + TG_AEAD_NONCE_LEN + TG_API_CRED_PLAIN_MAX +
-                 TG_AEAD_TAG_LEN];
+    uint8_t
+        file[TG_API_CRED_MAGIC_LEN + TG_AEAD_NONCE_LEN + TG_API_CRED_PLAIN_MAX + TG_AEAD_TAG_LEN];
     const size_t want = (size_t)sb.st_size;
     size_t off = 0;
     while (off < want) {

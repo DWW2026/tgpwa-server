@@ -16,12 +16,12 @@
 
 static int g_failures;
 
-#define CHECK(cond)                                                                     \
-    do {                                                                                \
-        if (!(cond)) {                                                                  \
-            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);       \
-            g_failures++;                                                               \
-        }                                                                               \
+#define CHECK(cond)                                                                                \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                  \
+            g_failures++;                                                                          \
+        }                                                                                          \
     } while (0)
 
 static void write_file(const char *path, const void *data, size_t len)
@@ -50,8 +50,7 @@ static void test_range(void)
     CHECK(start == 90 && end == 99);
 
     CHECK(tg_media_parse_range("bytes=100-101", 100, &start, &end) == TG_MEDIA_RANGE_INVALID);
-    CHECK(tg_media_parse_range("bytes=0-1,3-4", 100, &start, &end) ==
-          TG_MEDIA_RANGE_INVALID);
+    CHECK(tg_media_parse_range("bytes=0-1,3-4", 100, &start, &end) == TG_MEDIA_RANGE_INVALID);
     CHECK(tg_media_parse_range("bytes=-0", 100, &start, &end) == TG_MEDIA_RANGE_INVALID);
     CHECK(tg_media_parse_range("bytes=5-4", 100, &start, &end) == TG_MEDIA_RANGE_INVALID);
     CHECK(tg_media_parse_range("bytes=abc", 100, &start, &end) == TG_MEDIA_RANGE_INVALID);
@@ -264,9 +263,8 @@ static void test_http(const char *files_dir, const char *web_dir)
     (void)usleep(50000);
 
     char resp[8192];
-    size_t len = request(port,
-                         "GET /media/200 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
-                         sizeof(resp));
+    size_t len = request(port, "GET /media/200 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
+                         resp, sizeof(resp));
     CHECK(len > 0);
     CHECK(strstr(resp, "HTTP/1.1 200 OK") != NULL);
     CHECK(strstr(resp, "Content-Type: image/png") != NULL);
@@ -293,26 +291,22 @@ static void test_http(const char *files_dir, const char *web_dir)
     CHECK(strstr(resp, "HTTP/1.1 416 Range Not Satisfiable") != NULL);
     CHECK(strstr(resp, "Content-Range: bytes */32") != NULL);
 
-    len = request(port,
-                  "GET /download/201 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
+    len = request(port, "GET /download/201 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
                   sizeof(resp));
     CHECK(strstr(resp, "HTTP/1.1 200 OK") != NULL);
     CHECK(strstr(resp, "Content-Type: application/octet-stream") != NULL);
     CHECK(strstr(resp, "Content-Disposition: attachment") != NULL);
 
-    len = request(port,
-                  "GET /media/201 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
+    len = request(port, "GET /media/201 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
                   sizeof(resp));
     CHECK(strstr(resp, "HTTP/1.1 415 Unsupported Media Type") != NULL);
 
-    len = request(port,
-                  "GET /media/999 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
+    len = request(port, "GET /media/999 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
                   sizeof(resp));
     CHECK(strstr(resp, "HTTP/1.1 404 Not Found") != NULL);
     CHECK(strstr(resp, "file_not_ready") != NULL);
 
-    len = request(port,
-                  "HEAD /media/200 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
+    len = request(port, "HEAD /media/200 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
                   sizeof(resp));
     CHECK(strstr(resp, "HTTP/1.1 200 OK") != NULL);
     CHECK(strstr(resp, "Content-Length: 32") != NULL);

@@ -208,9 +208,9 @@ static tg_status_t render_range(const char *tpl, size_t len, tg_tpl_lookup_fn lo
             }
 
             if (truthy) {
-                const tg_status_t st = render_range(tpl + (close - tpl) + 2u,
-                                                    body_end - ((size_t)(close - tpl) + 2u),
-                                                    lookup, ctx, out, depth + 1u);
+                const tg_status_t st =
+                    render_range(tpl + (close - tpl) + 2u, body_end - ((size_t)(close - tpl) + 2u),
+                                 lookup, ctx, out, depth + 1u);
                 if (st != TG_OK) {
                     return st;
                 }

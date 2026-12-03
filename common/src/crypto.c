@@ -100,8 +100,9 @@ bool tg_ed25519_verify(const uint8_t pk[TG_ED25519_PK_LEN], const void *msg, siz
         return false;
     }
 
-    const bool ok = (EVP_DigestVerifyInit(ctx, NULL, NULL, NULL, pkey) == 1 &&
-                     EVP_DigestVerify(ctx, sig, TG_ED25519_SIG_LEN, (const unsigned char *)msg, len) == 1);
+    const bool ok =
+        (EVP_DigestVerifyInit(ctx, NULL, NULL, NULL, pkey) == 1 &&
+         EVP_DigestVerify(ctx, sig, TG_ED25519_SIG_LEN, (const unsigned char *)msg, len) == 1);
 
     EVP_MD_CTX_free(ctx);
     EVP_PKEY_free(pkey);
@@ -152,8 +153,8 @@ tg_status_t tg_aead_seal(const uint8_t key[TG_AEAD_KEY_LEN], const uint8_t nonce
         goto done;
     }
     total += len;
-    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, (int)TG_AEAD_TAG_LEN,
-                            out + (size_t)total) != 1) {
+    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, (int)TG_AEAD_TAG_LEN, out + (size_t)total) !=
+        1) {
         goto done;
     }
 

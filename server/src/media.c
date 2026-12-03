@@ -113,8 +113,7 @@ static bool apply_file_object(tg_media_t *media, const tg_json_value_t *file)
 {
     const tg_json_value_t *type = tg_json_get(file, "@type");
     tg_str_t type_name;
-    if (type != NULL && tg_json_string(type, &type_name) &&
-        !tg_str_eq_cstr(type_name, "file")) {
+    if (type != NULL && tg_json_string(type, &type_name) && !tg_str_eq_cstr(type_name, "file")) {
         return false;
     }
 

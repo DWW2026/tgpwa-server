@@ -62,37 +62,38 @@ static void install_signal_handlers(void)
 
 static void usage(FILE *out, const char *argv0)
 {
-    (void)fprintf(out,
-                  "usage: %s [options]\n"
-                  "\n"
-                  "  -c, --config PATH   путь к конфигу (по умолчанию %s)\n"
-                  "  -l, --log-level LVL trace|debug|info|warn|error\n"
-                  "      --check         выполнить самопроверку и выйти\n"
-                  "      --license-state PATH  зашифрованный license_state.bin\n"
-                  "      --license-state-key PATH  файл с 32-байтным ключом AEAD состояния\n"
-                  "      --license-url URL     базовый URL сервера лицензий (https://...)\n"
-                  "      --license-ca PATH     CA-сертификат сервера лицензий (PEM)\n"
-                  "      --license-cert PATH   клиентский сертификат инстанса (PEM)\n"
-                  "      --license-cert-key PATH  ключ клиентского сертификата (PEM)\n"
-                  "      --license-spki HEX    sha256 SPKI сервера лицензий (пиннинг)\n"
-                  "      --license-root-pubkey HEX  root-ключ Ed25519 для emergency_list\n"
-                  "      --license-register TELEGRAM_ID:PHONE_HASH  первичный register + lease и выйти\n"
-                  "      --check-license       проверить состояние лицензии и выйти\n"
-                  "      --listen HOST:PORT    адрес HTTP/WS (по умолчанию 127.0.0.1:8081)\n"
-                  "      --web-root PATH       каталог PWA для загрузки в память (VFS)\n"
-                  "      --origin URL          ожидаемый Origin для WebSocket\n"
-                  "      --session PATH        session.json с отпечатком устройства (0600)\n"
-                  "      --tdlib-path PATH     libtdjson (иначе TGPWA_TDJSON_PATH или системный поиск)\n"
-                  "      --api-mode MODE       default|custom: ключи проекта или свои api_id\n"
-                  "      --api-id N            api_id для custom-режима\n"
-                  "      --api-hash HEX|-      api_hash для custom-режима ('-' — читать из stdin)\n"
-                  "      --api-credentials PATH  зашифрованный api_credentials.bin (0600)\n"
-                  "      --check-api           показать режим api и выйти\n"
-                  "      --push-key PATH       VAPID-ключ P-256 (32 сырых байта, 0600)\n"
-                  "      --push-subject MAILTO VAPID sub (по умолчанию mailto:admin@localhost)\n"
-                  "  -v, --version       версия и параметры сборки\n"
-                  "  -h, --help          эта справка\n",
-                  argv0, TGPWA_DEFAULT_CONFIG);
+    (void)fprintf(
+        out,
+        "usage: %s [options]\n"
+        "\n"
+        "  -c, --config PATH   путь к конфигу (по умолчанию %s)\n"
+        "  -l, --log-level LVL trace|debug|info|warn|error\n"
+        "      --check         выполнить самопроверку и выйти\n"
+        "      --license-state PATH  зашифрованный license_state.bin\n"
+        "      --license-state-key PATH  файл с 32-байтным ключом AEAD состояния\n"
+        "      --license-url URL     базовый URL сервера лицензий (https://...)\n"
+        "      --license-ca PATH     CA-сертификат сервера лицензий (PEM)\n"
+        "      --license-cert PATH   клиентский сертификат инстанса (PEM)\n"
+        "      --license-cert-key PATH  ключ клиентского сертификата (PEM)\n"
+        "      --license-spki HEX    sha256 SPKI сервера лицензий (пиннинг)\n"
+        "      --license-root-pubkey HEX  root-ключ Ed25519 для emergency_list\n"
+        "      --license-register TELEGRAM_ID:PHONE_HASH  первичный register + lease и выйти\n"
+        "      --check-license       проверить состояние лицензии и выйти\n"
+        "      --listen HOST:PORT    адрес HTTP/WS (по умолчанию 127.0.0.1:8081)\n"
+        "      --web-root PATH       каталог PWA для загрузки в память (VFS)\n"
+        "      --origin URL          ожидаемый Origin для WebSocket\n"
+        "      --session PATH        session.json с отпечатком устройства (0600)\n"
+        "      --tdlib-path PATH     libtdjson (иначе TGPWA_TDJSON_PATH или системный поиск)\n"
+        "      --api-mode MODE       default|custom: ключи проекта или свои api_id\n"
+        "      --api-id N            api_id для custom-режима\n"
+        "      --api-hash HEX|-      api_hash для custom-режима ('-' — читать из stdin)\n"
+        "      --api-credentials PATH  зашифрованный api_credentials.bin (0600)\n"
+        "      --check-api           показать режим api и выйти\n"
+        "      --push-key PATH       VAPID-ключ P-256 (32 сырых байта, 0600)\n"
+        "      --push-subject MAILTO VAPID sub (по умолчанию mailto:admin@localhost)\n"
+        "  -v, --version       версия и параметры сборки\n"
+        "  -h, --help          эта справка\n",
+        argv0, TGPWA_DEFAULT_CONFIG);
 }
 
 static int parse_log_level(const char *s, tg_log_level_t *out)
@@ -195,9 +196,8 @@ static int setup_license_client(tg_license_client_t *client, const char *url,
 
 /* Первичная регистрация инстанса и первый lease (вызывается инсталлятором). */
 static int register_license(const char *url, const tg_license_https_config_t *https_cfg,
-                            const char *root_pubkey_hex, const char *spec,
-                            const char *state_path, const char *state_key_path,
-                            const char *api_mode)
+                            const char *root_pubkey_hex, const char *spec, const char *state_path,
+                            const char *state_key_path, const char *api_mode)
 {
     if (spec == NULL || state_path == NULL || state_key_path == NULL) {
         return 0;
@@ -286,8 +286,7 @@ static int refresh_license(const char *url, const tg_license_https_config_t *htt
     if (load_st == TG_OK) {
         tg_license_client_set_instance(&client, state->instance_id);
     } else {
-        TG_LOG_WARN("лицензия: состояние %s не загружено (%s)", state_path,
-                    tg_status_str(load_st));
+        TG_LOG_WARN("лицензия: состояние %s не загружено (%s)", state_path, tg_status_str(load_st));
         tg_license_state_clear(state);
     }
     if (state->instance_id[0] == '\0') {
@@ -579,9 +578,8 @@ int main(int argc, char **argv)
     if (license_register_spec != NULL) {
         if (license_url == NULL || license_cert == NULL || license_cert_key == NULL ||
             license_state_path == NULL || license_state_key_path == NULL) {
-            (void)fprintf(stderr,
-                          "--license-register требует --license-url, --license-cert,"
-                          " --license-cert-key, --license-state и --license-state-key\n");
+            (void)fprintf(stderr, "--license-register требует --license-url, --license-cert,"
+                                  " --license-cert-key, --license-state и --license-state-key\n");
             return EXIT_FAILURE;
         }
         tg_license_https_config_t https_cfg;
@@ -595,8 +593,8 @@ int main(int argc, char **argv)
             (void)tg_strlcpy(https_cfg.pinned_spki_sha256, license_spki,
                              sizeof(https_cfg.pinned_spki_sha256));
         }
-        if (!register_license(license_url, &https_cfg, license_root_pubkey,
-                              license_register_spec, license_state_path, license_state_key_path,
+        if (!register_license(license_url, &https_cfg, license_root_pubkey, license_register_spec,
+                              license_state_path, license_state_key_path,
                               api_mode_text != NULL ? api_mode_text : "default")) {
             return EXIT_FAILURE;
         }
@@ -647,8 +645,7 @@ int main(int argc, char **argv)
             host = tg_config_get(&app_cfg, "listen_host", "127.0.0.1");
             (void)tg_config_get_u64(&app_cfg, "listen_port", 8081, &port);
         }
-        (void)snprintf(listen_buf, sizeof(listen_buf), "%s:%llu", host,
-                       (unsigned long long)port);
+        (void)snprintf(listen_buf, sizeof(listen_buf), "%s:%llu", host, (unsigned long long)port);
         listen_addr = listen_buf;
     }
     if (cfg_loaded) {
@@ -719,9 +716,8 @@ int main(int argc, char **argv)
         (void)printf("api: mode=%s\n", tg_api_mode_name(api_mode));
         if (api_mode == TG_API_MODE_CUSTOM) {
             if (api_credentials_path == NULL || license_state_key_path == NULL) {
-                (void)fprintf(stderr,
-                              "--check-api: custom-режим требует --api-credentials и"
-                              " --license-state-key\n");
+                (void)fprintf(stderr, "--check-api: custom-режим требует --api-credentials и"
+                                      " --license-state-key\n");
                 rc = EXIT_FAILURE;
             } else {
                 uint8_t key[TG_AEAD_KEY_LEN];
@@ -733,7 +729,8 @@ int main(int argc, char **argv)
                                   license_state_key_path);
                     rc = EXIT_FAILURE;
                 } else {
-                    const tg_status_t ast = tg_api_credentials_load(api_credentials_path, key, &cred);
+                    const tg_status_t ast =
+                        tg_api_credentials_load(api_credentials_path, key, &cred);
                     tg_secure_zero(key, sizeof(key));
                     if (ast != TG_OK) {
                         (void)fprintf(stderr, "--check-api: %s не загружены (%s)\n",
@@ -761,9 +758,8 @@ int main(int argc, char **argv)
         }
         if (api_id_text == NULL || api_hash_text == NULL || api_credentials_path == NULL ||
             license_state_key_path == NULL) {
-            (void)fprintf(stderr,
-                          "--api-id/--api-hash требуют --api-credentials и"
-                          " --license-state-key\n");
+            (void)fprintf(stderr, "--api-id/--api-hash требуют --api-credentials и"
+                                  " --license-state-key\n");
             return fail_with_config(&app_cfg, cfg_initialized);
         }
         tg_api_credentials_t cred;
@@ -865,8 +861,7 @@ int main(int argc, char **argv)
         }
         TG_LOG_INFO("лицензия: режим=%s, статус=%s, paid_until=%s, emergency_v=%llu",
                     tg_license_mode_name(license_mode), license_state.status,
-                    license_state.paid_until,
-                    (unsigned long long)license_state.emergency_version);
+                    license_state.paid_until, (unsigned long long)license_state.emergency_version);
     } else if (license_state_path != NULL && license_state_key_path != NULL) {
         if (load_license_state(license_state_path, license_state_key_path, &license_state,
                                &license_mode)) {
@@ -956,8 +951,7 @@ int main(int argc, char **argv)
                                          : "не удалось создать загрузчик");
         }
 
-        tg_tdlib_router_t *tdlib_router =
-            tg_tdlib_router_create(api_mode == TG_API_MODE_CUSTOM);
+        tg_tdlib_router_t *tdlib_router = tg_tdlib_router_create(api_mode == TG_API_MODE_CUSTOM);
         tg_tdlib_worker_t *tdlib_worker =
             tg_tdlib_worker_create(tdlib_ready ? &tdlib_backend : NULL, NULL);
         if (tdlib_router == NULL || tdlib_worker == NULL) {
@@ -1083,8 +1077,7 @@ int main(int argc, char **argv)
         if (push == NULL) {
             TG_LOG_WARN("push: Web Push отключён (проверьте --push-key)");
         } else {
-            TG_LOG_INFO("push: Web Push включён (VAPID key=%s)",
-                        tg_push_public_key(push));
+            TG_LOG_INFO("push: Web Push включён (VAPID key=%s)", tg_push_public_key(push));
         }
 
         tg_httpd_config_t hcfg;
@@ -1107,8 +1100,7 @@ int main(int argc, char **argv)
         }
         tg_httpd_t *httpd = tg_httpd_create(&hcfg);
         if (httpd == NULL) {
-            TG_LOG_ERROR("не удалось поднять HTTP/WS на %s:%u", listen_host,
-                         (unsigned)listen_port);
+            TG_LOG_ERROR("не удалось поднять HTTP/WS на %s:%u", listen_host, (unsigned)listen_port);
             tg_session_store_destroy(sessions);
             tg_password_clear(&pwa_password);
             tg_push_destroy(push);

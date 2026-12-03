@@ -57,7 +57,8 @@ static void test_basic_request(void)
     const char *folders = "{\"id\":9,\"method\":\"getChatFolders\",\"params\":{}}";
     CHECK(check_request(router, folders, 1000, &decision));
     CHECK(decision.allowed);
-    const char *folder = "{\"id\":10,\"method\":\"getChatFolder\",\"params\":{\"chat_folder_id\":1}}";
+    const char *folder =
+        "{\"id\":10,\"method\":\"getChatFolder\",\"params\":{\"chat_folder_id\":1}}";
     CHECK(check_request(router, folder, 1000, &decision));
     CHECK(decision.allowed);
 
@@ -107,8 +108,8 @@ static void test_rejections(void)
 
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         const bool allowed = check_request(router, cases[i].json, 1000, &decision);
-        if (allowed || decision.error_code != cases[i].code ||
-            decision.error == NULL || strcmp(decision.error, cases[i].error) != 0) {
+        if (allowed || decision.error_code != cases[i].code || decision.error == NULL ||
+            strcmp(decision.error, cases[i].error) != 0) {
             (void)fprintf(stderr, "FAIL reject case %zu: %s (allowed=%d code=%d error=%s)\n", i,
                           cases[i].json, (int)allowed, decision.error_code,
                           decision.error != NULL ? decision.error : "(null)");
@@ -145,9 +146,8 @@ static void test_wrap(void)
 
     const char *result = "{\"@type\":\"message\",\"@extra\":\"42\",\"id\":999}";
     CHECK(tg_tdlib_router_wrap(result, strlen(result), out, sizeof(out), &out_len) == TG_OK);
-    CHECK_STR(out,
-              "{\"id\":42,\"ok\":true,\"result\":{\"@type\":\"message\",\"@extra\":\"42\","
-              "\"id\":999}}");
+    CHECK_STR(out, "{\"id\":42,\"ok\":true,\"result\":{\"@type\":\"message\",\"@extra\":\"42\","
+                   "\"id\":999}}");
 
     const char *error =
         "{\"@type\":\"error\",\"@extra\":\"7\",\"code\":429,\"message\":\"Too Many Requests\"}";
@@ -157,9 +157,8 @@ static void test_wrap(void)
 
     const char *event = "{\"@type\":\"updateNewMessage\",\"message\":{}}";
     CHECK(tg_tdlib_router_wrap(event, strlen(event), out, sizeof(out), &out_len) == TG_OK);
-    CHECK_STR(out,
-              "{\"event\":\"updateNewMessage\",\"data\":{\"@type\":\"updateNewMessage\","
-              "\"message\":{}}}");
+    CHECK_STR(out, "{\"event\":\"updateNewMessage\",\"data\":{\"@type\":\"updateNewMessage\","
+                   "\"message\":{}}}");
 
     /* @type экранируется при переносе в event. */
     const char *escaped_type = "{\"@type\":\"a\\\"b\"}";
@@ -186,8 +185,7 @@ static void test_wrap(void)
     CHECK(response_id == 42);
     CHECK(!tg_tdlib_router_response_id(event, strlen(event), &response_id));
     const char *non_numeric_extra = "{\"@type\":\"ok\",\"@extra\":\"x\"}";
-    CHECK(!tg_tdlib_router_response_id(non_numeric_extra, strlen(non_numeric_extra),
-                                       &response_id));
+    CHECK(!tg_tdlib_router_response_id(non_numeric_extra, strlen(non_numeric_extra), &response_id));
     const char *zero_extra = "{\"@type\":\"ok\",\"@extra\":\"0\"}";
     CHECK(!tg_tdlib_router_response_id(zero_extra, strlen(zero_extra), &response_id));
 
@@ -266,7 +264,8 @@ static void test_large_response(void)
     /* Ответ TDLib легко превышает 256 JSON-узлов: роутер обязан его обернуть. */
     char big[8192];
     size_t used = 0;
-    used += (size_t)snprintf(big, sizeof(big), "{\"@type\":\"chats\",\"@extra\":\"5\",\"chat_ids\":[");
+    used +=
+        (size_t)snprintf(big, sizeof(big), "{\"@type\":\"chats\",\"@extra\":\"5\",\"chat_ids\":[");
     for (int i = 0; i < 500; i++) {
         used += (size_t)snprintf(big + used, sizeof(big) - used, "%s%d", (i == 0) ? "" : ",", i);
     }

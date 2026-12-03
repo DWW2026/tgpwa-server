@@ -35,10 +35,10 @@ typedef struct tg_json_value tg_json_value_t;
 struct tg_json_value {
     tg_json_type_t type;
     bool boolean;
-    tg_str_t raw;   /* NUMBER: лексема целиком; STRING: содержимое без кавычек */
-    tg_str_t key;   /* имя члена объекта без кавычек, иначе пусто */
+    tg_str_t raw; /* NUMBER: лексема целиком; STRING: содержимое без кавычек */
+    tg_str_t key; /* имя члена объекта без кавычек, иначе пусто */
     tg_json_value_t *child; /* первый элемент массива / первый член объекта */
-    tg_json_value_t *next;  /* следующий сосед */
+    tg_json_value_t *next; /* следующий сосед */
 };
 
 typedef struct {

@@ -54,7 +54,7 @@ const char *tg_media_mime_extension(const char *mime);
 typedef enum {
     TG_MEDIA_RANGE_NONE = 0, /* заголовка Range нет — отдаётся весь файл */
     TG_MEDIA_RANGE_OK,       /* start/end заполнены, end включительный */
-    TG_MEDIA_RANGE_INVALID   /* 416 */
+    TG_MEDIA_RANGE_INVALID /* 416 */
 } tg_media_range_result_t;
 
 /* Разбирает "bytes=start-end", "bytes=start-" или "bytes=-suffix".

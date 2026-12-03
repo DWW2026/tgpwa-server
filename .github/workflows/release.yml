@@ -35,7 +35,7 @@ jobs:
           for f in web/assets/app.js web/assets/settings.js web/assets/billing.js web/sw.js; do
             node --check "$f"
           done
-          node --test tests/web
+          node --test tests/web/*.test.mjs
 
       - name: Сборка
         run: |

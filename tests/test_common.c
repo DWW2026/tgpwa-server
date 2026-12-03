@@ -11,12 +11,12 @@
 
 static int g_failures;
 
-#define CHECK(cond)                                                                    \
-    do {                                                                               \
-        if (!(cond)) {                                                                 \
-            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);      \
-            g_failures++;                                                              \
-        }                                                                              \
+#define CHECK(cond)                                                                                \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                  \
+            g_failures++;                                                                          \
+        }                                                                                          \
     } while (0)
 
 static void test_str_helpers(void)
@@ -86,7 +86,8 @@ static void test_sha256(void)
 
     char empty_hex[65];
     CHECK(tg_sha256_hex("", 0, empty_hex) == TG_OK);
-    CHECK(strcmp(empty_hex, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") == 0);
+    CHECK(strcmp(empty_hex, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") ==
+          0);
 }
 
 static void test_path_safety(void)
@@ -196,8 +197,8 @@ static void test_aead(void)
     sealed[3] ^= 0x80u;
 
     /* Слишком маленький буфер — отказ без записи. */
-    CHECK(tg_aead_open(key, nonce, aad, sizeof(aad) - 1, sealed, sealed_len, opened, 4, &opened_len) ==
-          TG_ERR_TOOBIG);
+    CHECK(tg_aead_open(key, nonce, aad, sizeof(aad) - 1, sealed, sealed_len, opened, 4,
+                       &opened_len) == TG_ERR_TOOBIG);
     CHECK(tg_aead_seal(key, nonce, NULL, 0, plain, sizeof(plain) - 1, sealed, 8, &sealed_len) ==
           TG_ERR_TOOBIG);
 
@@ -228,18 +229,17 @@ static void test_config(void)
     tg_config_t cfg;
     CHECK(tg_config_init(&cfg) == TG_OK);
 
-    const char text[] =
-        "# комментарий\n"
-        "listen_host = 127.0.0.1\n"
-        "listen_port = 8080   # инлайн-комментарий\n"
-        "enabled = true\n"
-        "\n"
-        "[license]\n"
-        "url = \"https://lic.example.com:8443\"\n"
-        "grace_days = 14\n"
-        "\n"
-        "[tdlib]\n"
-        "use_message_db = yes\n";
+    const char text[] = "# комментарий\n"
+                        "listen_host = 127.0.0.1\n"
+                        "listen_port = 8080   # инлайн-комментарий\n"
+                        "enabled = true\n"
+                        "\n"
+                        "[license]\n"
+                        "url = \"https://lic.example.com:8443\"\n"
+                        "grace_days = 14\n"
+                        "\n"
+                        "[tdlib]\n"
+                        "use_message_db = yes\n";
 
     CHECK(tg_config_parse(&cfg, text, sizeof(text) - 1, "test") == TG_OK);
     CHECK(tg_config_count(&cfg) == 6);
