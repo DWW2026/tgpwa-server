@@ -102,14 +102,14 @@ jobs:
             os: windows
             arch: amd64
             ext: ".exe"
-          # macos-13 (Intel) снят с GitHub-hosted раннеров; собираем amd64
+          # Intel-раннеры macos-13 сняты; собираем amd64
           # кросс-компиляцией на arm64-раннере через clang -arch x86_64.
-          - runner: macos-14
+          - runner: macos-latest
             os: darwin
             arch: amd64
             ext: ""
             cc: "clang -arch x86_64"
-          - runner: macos-14
+          - runner: macos-latest
             os: darwin
             arch: arm64
             ext: ""
