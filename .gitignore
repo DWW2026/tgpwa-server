@@ -36,11 +36,11 @@ session.json
 *.sqlite
 *.sqlite3
 
-# логи и дампы
+# логи и дампы (только в корне репозитория, чтобы не игнорировать installer/core)
 *.log
-core
-core.*
-vgcore.*
+/core
+/core.*
+/vgcore.*
 
 # редакторы
 .idea/

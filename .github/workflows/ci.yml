@@ -124,7 +124,7 @@ jobs:
       - name: Синтаксис JS
         run: node --check web/assets/app.js && node --check web/assets/settings.js && node --check web/assets/billing.js && node --check web/sw.js
       - name: Тесты настроек PWA
-        run: node --test tests/web
+        run: node --test tests/web/*.test.mjs
       - name: Манифест PWA
         run: node -e "JSON.parse(require('fs').readFileSync('web/manifest.webmanifest','utf8'))"
       - name: Оболочка установщика
