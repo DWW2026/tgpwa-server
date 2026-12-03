@@ -102,10 +102,13 @@ jobs:
             os: windows
             arch: amd64
             ext: ".exe"
-          - runner: macos-13
+          # macos-13 (Intel) снят с GitHub-hosted раннеров; собираем amd64
+          # кросс-компиляцией на arm64-раннере через clang -arch x86_64.
+          - runner: macos-14
             os: darwin
             arch: amd64
             ext: ""
+            cc: "clang -arch x86_64"
           - runner: macos-14
             os: darwin
             arch: arm64
@@ -143,6 +146,11 @@ jobs:
           if [ "${{ runner.os }}" = "Windows" ]; then
             export PATH="/c/ProgramData/chocolatey/bin:$PATH"
             export CC=gcc
+          fi
+          if [ -n "${{ matrix.cc }}" ]; then
+            export CC="${{ matrix.cc }}"
+            export CGO_CFLAGS="-arch x86_64"
+            export CGO_LDFLAGS="-arch x86_64"
           fi
           mkdir -p dist
           go build -tags gui -trimpath -ldflags "-s -w" \
