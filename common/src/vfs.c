@@ -207,7 +207,7 @@ void tg_vfs_release(tg_vfs_t *vfs)
 bool tg_mime_is_inline_safe(tg_str_t mime)
 {
     static const char *const whitelist[] = {
-        "video/mp4",  "video/webm", "audio/ogg", "audio/mpeg", "audio/mp4",
+        "video/mp4",  "video/webm", "audio/ogg",  "audio/mpeg", "audio/mp4",
         "image/jpeg", "image/png",  "image/webp", "image/gif",
     };
     for (size_t i = 0; i < TG_ARRAY_LEN(whitelist); i++) {

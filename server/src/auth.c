@@ -66,7 +66,7 @@ tg_status_t tg_auth_device_fingerprint(tg_auth_device_t *device)
         return TG_ERR_INVAL;
     }
     char material[TG_AUTH_DEVICE_MODEL_MAX + TG_AUTH_SYSTEM_VERSION_MAX + TG_AUTH_APP_VERSION_MAX +
-                   3u];
+                  3u];
     const int n = snprintf(material, sizeof(material), "%s\n%s\n%s", device->device_model,
                            device->system_version, device->application_version);
     if (n < 0 || (size_t)n >= sizeof(material)) {
@@ -186,8 +186,7 @@ tg_status_t tg_auth_device_from_ua(const char *user_agent, tg_auth_device_t *dev
         while (*pe != '\0' && *pe != ';' && *pe != ')') {
             pe++;
         }
-        copy_sanitized(device->system_version, sizeof(device->system_version), p,
-                       (size_t)(pe - p));
+        copy_sanitized(device->system_version, sizeof(device->system_version), p, (size_t)(pe - p));
         (void)tg_strlcpy(device->device_model, "Windows", sizeof(device->device_model));
         recognized = true;
     } else if (strstr(ua, "Macintosh") != NULL) {
@@ -282,7 +281,8 @@ tg_status_t tg_auth_device_load(const char *path, tg_auth_device_t *device)
         { "device_model", loaded.device_model, sizeof(loaded.device_model) },
         { "system_version", loaded.system_version, sizeof(loaded.system_version) },
         { "application_version", loaded.application_version, sizeof(loaded.application_version) },
-        { "system_language_code", loaded.system_language_code, sizeof(loaded.system_language_code) },
+        { "system_language_code", loaded.system_language_code,
+          sizeof(loaded.system_language_code) },
         { "database_directory", loaded.database_directory, sizeof(loaded.database_directory) },
         { "files_directory", loaded.files_directory, sizeof(loaded.files_directory) },
         { "fingerprint", loaded.fingerprint, sizeof(loaded.fingerprint) },
@@ -344,23 +344,23 @@ tg_status_t tg_auth_device_save(const char *path, const tg_auth_device_t *device
                        escaped_app, sizeof(escaped_app)) != TG_OK ||
         tg_json_escape(device->system_language_code, strlen(device->system_language_code),
                        escaped_lang, sizeof(escaped_lang)) != TG_OK ||
-        tg_json_escape(device->database_directory, strlen(device->database_directory),
-                       escaped_db, sizeof(escaped_db)) != TG_OK ||
+        tg_json_escape(device->database_directory, strlen(device->database_directory), escaped_db,
+                       sizeof(escaped_db)) != TG_OK ||
         tg_json_escape(device->files_directory, strlen(device->files_directory), escaped_files,
                        sizeof(escaped_files)) != TG_OK) {
         return TG_ERR_TOOBIG;
     }
 
     char json[TG_AUTH_SESSION_MAX];
-    const int n = snprintf(
-        json, sizeof(json),
-        "{\"magic\":\"%s\",\"device_model\":%s,\"system_version\":%s,"
-        "\"application_version\":%s,\"system_language_code\":%s,"
-        "\"database_directory\":%s,\"files_directory\":%s,"
-        "\"use_message_database\":%s,\"use_secret_chats\":%s,\"fingerprint\":\"%s\"}\n",
-        TG_AUTH_SESSION_MAGIC, escaped_model, escaped_system, escaped_app, escaped_lang,
-        escaped_db, escaped_files, device->use_message_database ? "true" : "false",
-        device->use_secret_chats ? "true" : "false", device->fingerprint);
+    const int n =
+        snprintf(json, sizeof(json),
+                 "{\"magic\":\"%s\",\"device_model\":%s,\"system_version\":%s,"
+                 "\"application_version\":%s,\"system_language_code\":%s,"
+                 "\"database_directory\":%s,\"files_directory\":%s,"
+                 "\"use_message_database\":%s,\"use_secret_chats\":%s,\"fingerprint\":\"%s\"}\n",
+                 TG_AUTH_SESSION_MAGIC, escaped_model, escaped_system, escaped_app, escaped_lang,
+                 escaped_db, escaped_files, device->use_message_database ? "true" : "false",
+                 device->use_secret_chats ? "true" : "false", device->fingerprint);
     if (n < 0 || (size_t)n >= sizeof(json)) {
         return TG_ERR_TOOBIG;
     }
@@ -638,8 +638,8 @@ tg_status_t tg_auth_build_parameters(const tg_auth_t *auth, char *out, size_t ou
                        sizeof(esc_system)) != TG_OK ||
         tg_json_escape(device->application_version, strlen(device->application_version), esc_app,
                        sizeof(esc_app)) != TG_OK ||
-        tg_json_escape(device->system_language_code, strlen(device->system_language_code),
-                       esc_lang, sizeof(esc_lang)) != TG_OK ||
+        tg_json_escape(device->system_language_code, strlen(device->system_language_code), esc_lang,
+                       sizeof(esc_lang)) != TG_OK ||
         tg_json_escape(device->database_directory, strlen(device->database_directory), esc_db,
                        sizeof(esc_db)) != TG_OK ||
         tg_json_escape(device->files_directory, strlen(device->files_directory), esc_files,

@@ -8,12 +8,12 @@
 
 static int g_failures;
 
-#define CHECK(cond)                                                                    \
-    do {                                                                               \
-        if (!(cond)) {                                                                 \
-            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);      \
-            g_failures++;                                                              \
-        }                                                                              \
+#define CHECK(cond)                                                                                \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                  \
+            g_failures++;                                                                          \
+        }                                                                                          \
     } while (0)
 
 static tg_http_parse_result_t parse(tg_http_request_t *req, const char *raw, size_t *consumed)
@@ -131,8 +131,7 @@ static void test_rejects(void)
           TG_HTTP_PARSE_ERROR);
 
     /* header без двоеточия */
-    CHECK(parse(&req, "GET / HTTP/1.1\r\nBrokenHeader\r\n\r\n", &consumed) ==
-          TG_HTTP_PARSE_ERROR);
+    CHECK(parse(&req, "GET / HTTP/1.1\r\nBrokenHeader\r\n\r\n", &consumed) == TG_HTTP_PARSE_ERROR);
 
     /* недопустимая версия */
     CHECK(parse(&req, "GET / HTTP/2.0\r\n\r\n", &consumed) == TG_HTTP_PARSE_ERROR);
@@ -150,8 +149,10 @@ static void test_rejects(void)
           TG_HTTP_PARSE_ERROR);
 
     /* управляющий символ в значении */
-    CHECK(parse(&req, "GET / HTTP/1.1\r\nX-A: a\x01" "b\r\n\r\n", &consumed) ==
-          TG_HTTP_PARSE_ERROR);
+    CHECK(parse(&req,
+                "GET / HTTP/1.1\r\nX-A: a\x01"
+                "b\r\n\r\n",
+                &consumed) == TG_HTTP_PARSE_ERROR);
 
     /* слишком длинный request line */
     char long_line[300];

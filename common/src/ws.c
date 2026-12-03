@@ -28,8 +28,8 @@ static bool opcode_is_control(unsigned opcode)
     return (opcode & 0x8u) != 0;
 }
 
-tg_ws_result_t tg_ws_parse_frame(tg_ws_frame_t *out, uint8_t *buf, size_t len,
-                                 size_t max_payload, bool require_mask)
+tg_ws_result_t tg_ws_parse_frame(tg_ws_frame_t *out, uint8_t *buf, size_t len, size_t max_payload,
+                                 bool require_mask)
 {
     if (out == NULL || buf == NULL) {
         return TG_WS_RESULT_ERROR;

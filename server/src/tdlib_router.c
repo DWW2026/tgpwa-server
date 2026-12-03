@@ -27,13 +27,7 @@
 #define TG_MESSAGE_MAX 256u
 #define TG_ESCAPED_MAX 1024u
 
-typedef enum {
-    CLS_NONE = 0,
-    CLS_LOGIN,
-    CLS_SEND,
-    CLS_JOIN,
-    CLS_SEARCH
-} method_class_t;
+typedef enum { CLS_NONE = 0, CLS_LOGIN, CLS_SEND, CLS_JOIN, CLS_SEARCH } method_class_t;
 
 struct tg_tdlib_router {
     bool own_api_id;
@@ -113,11 +107,7 @@ static method_class_t method_class(const char *method)
 /* Лёгкий сканер верхнего уровня                                             */
 /* ------------------------------------------------------------------------- */
 
-typedef enum {
-    SCAN_OK = 0,
-    SCAN_NOTFOUND,
-    SCAN_ERROR
-} scan_result_t;
+typedef enum { SCAN_OK = 0, SCAN_NOTFOUND, SCAN_ERROR } scan_result_t;
 
 typedef struct {
     bool found;
@@ -244,8 +234,7 @@ static bool object_bounds(const char *json, size_t len, size_t *open_pos, size_t
     return false;
 }
 
-static scan_result_t scan_member(const char *json, size_t len, const char *key,
-                                 scan_member_t *out)
+static scan_result_t scan_member(const char *json, size_t len, const char *key, scan_member_t *out)
 {
     size_t open = 0;
     size_t close = 0;
@@ -336,8 +325,7 @@ static bool member_u64(const char *json, size_t len, const char *key, uint64_t *
 /* Лимиты                                                                    */
 /* ------------------------------------------------------------------------- */
 
-static bool consume_bucket(tg_rl_bucket_t *bucket, uint64_t now_ms,
-                           tg_tdlib_decision_t *decision)
+static bool consume_bucket(tg_rl_bucket_t *bucket, uint64_t now_ms, tg_tdlib_decision_t *decision)
 {
     if (tg_rl_try_consume(bucket, 1.0, now_ms)) {
         return true;
@@ -432,8 +420,8 @@ static void deny(tg_tdlib_decision_t *decision, int code, const char *error)
     decision->error = error;
 }
 
-bool tg_tdlib_router_check(tg_tdlib_router_t *router, const char *json, size_t len,
-                           uint64_t now_ms, tg_tdlib_decision_t *decision)
+bool tg_tdlib_router_check(tg_tdlib_router_t *router, const char *json, size_t len, uint64_t now_ms,
+                           tg_tdlib_decision_t *decision)
 {
     if (decision == NULL) {
         return false;
@@ -460,8 +448,7 @@ bool tg_tdlib_router_check(tg_tdlib_router_t *router, const char *json, size_t l
 
     scan_member_t method_member;
     memset(&method_member, 0, sizeof(method_member));
-    if (scan_member(json, len, "method", &method_member) != SCAN_OK ||
-        !method_member.is_string) {
+    if (scan_member(json, len, "method", &method_member) != SCAN_OK || !method_member.is_string) {
         deny(decision, 400, "bad_request");
         return false;
     }
@@ -490,9 +477,8 @@ bool tg_tdlib_router_check(tg_tdlib_router_t *router, const char *json, size_t l
         deny(decision, 400, "bad_request");
         return false;
     }
-    if (params_member.found &&
-        (params_member.is_string || params_member.value.len == 0 ||
-         params_member.value.data[0] != '{')) {
+    if (params_member.found && (params_member.is_string || params_member.value.len == 0 ||
+                                params_member.value.data[0] != '{')) {
         deny(decision, 400, "bad_request");
         return false;
     }
@@ -666,8 +652,8 @@ tg_status_t tg_tdlib_router_wrap(const char *json, size_t len, char *out, size_t
             *out_len = (size_t)n;
             return TG_OK;
         }
-        const int n = snprintf(out, out_size, "{\"id\":%llu,\"ok\":true,\"result\":",
-                               (unsigned long long)id);
+        const int n =
+            snprintf(out, out_size, "{\"id\":%llu,\"ok\":true,\"result\":", (unsigned long long)id);
         if (n < 0 || (size_t)n >= out_size) {
             return TG_ERR_TOOBIG;
         }

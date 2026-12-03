@@ -101,7 +101,8 @@ static bool b64url_decode32(const char *in, uint8_t out[TG_SESSION_TOKEN_BYTES])
                 return false;
             }
         }
-        const uint32_t acc = ((uint32_t)v[0] << 18) | ((uint32_t)v[1] << 12) | ((uint32_t)v[2] << 6);
+        const uint32_t acc =
+            ((uint32_t)v[0] << 18) | ((uint32_t)v[1] << 12) | ((uint32_t)v[2] << 6);
         if (o + 2u > TG_SESSION_TOKEN_BYTES) {
             return false;
         }
@@ -207,8 +208,7 @@ void tg_session_store_destroy(tg_session_store_t *store)
 static bool session_expired(const tg_session_store_t *store, const session_slot_t *slot,
                             uint64_t now_ms)
 {
-    return slot->active && now_ms > slot->created_ms &&
-           now_ms - slot->created_ms > store->ttl_ms;
+    return slot->active && now_ms > slot->created_ms && now_ms - slot->created_ms > store->ttl_ms;
 }
 
 void tg_session_purge(tg_session_store_t *store, uint64_t now_ms)

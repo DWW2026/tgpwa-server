@@ -11,17 +11,16 @@
 
 static int g_failures;
 
-#define CHECK(cond)                                                                     \
-    do {                                                                                \
-        if (!(cond)) {                                                                  \
-            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);       \
-            g_failures++;                                                               \
-        }                                                                               \
+#define CHECK(cond)                                                                                \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                  \
+            g_failures++;                                                                          \
+        }                                                                                          \
     } while (0)
 
 static const char INSTANCE_ID[] = "11111111-1111-4111-8111-111111111111";
-static const char CERT_HEX[] =
-    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+static const char CERT_HEX[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 static const char API_HASH[] = "00112233445566778899aabbccddeeff";
 
 static void b64(const uint8_t *data, size_t len, char *out, size_t out_size)
@@ -116,25 +115,22 @@ static void test_receipt(void)
     tg_ed25519_keypair_t kp;
     CHECK(tg_ed25519_keygen(&kp) == TG_OK);
 
-    const char receipt[] =
-        "{\"seq\":42,\"instance_id\":\"11111111-1111-4111-8111-111111111111\","
-        "\"telegram_id\":123456789,\"paid_until\":\"2032-01-01T00:00:00Z\","
-        "\"trial_ends_at\":\"2027-01-01T00:00:00Z\","
-        "\"issued_at\":\"2026-12-01T00:00:00Z\",\"server_id\":\"lic-eu-1\"}";
-    const char canonical[] =
-        "lic-eu-1\n42\n11111111-1111-4111-8111-111111111111\n123456789\n"
-        "2032-01-01T00:00:00Z\n2027-01-01T00:00:00Z\n2026-12-01T00:00:00Z";
+    const char receipt[] = "{\"seq\":42,\"instance_id\":\"11111111-1111-4111-8111-111111111111\","
+                           "\"telegram_id\":123456789,\"paid_until\":\"2032-01-01T00:00:00Z\","
+                           "\"trial_ends_at\":\"2027-01-01T00:00:00Z\","
+                           "\"issued_at\":\"2026-12-01T00:00:00Z\",\"server_id\":\"lic-eu-1\"}";
+    const char canonical[] = "lic-eu-1\n42\n11111111-1111-4111-8111-111111111111\n123456789\n"
+                             "2032-01-01T00:00:00Z\n2027-01-01T00:00:00Z\n2026-12-01T00:00:00Z";
     uint8_t sig[TG_ED25519_SIG_LEN];
     CHECK(tg_ed25519_sign(kp.sk, canonical, strlen(canonical), sig) == TG_OK);
     char sig_b64[128];
     b64(sig, sizeof(sig), sig_b64, sizeof(sig_b64));
     CHECK(tg_license_verify_receipt(kp.pk, receipt, sig_b64) == TG_OK);
 
-    const char tampered[] =
-        "{\"seq\":42,\"instance_id\":\"11111111-1111-4111-8111-111111111111\","
-        "\"telegram_id\":123456789,\"paid_until\":\"2033-01-01T00:00:00Z\","
-        "\"trial_ends_at\":\"2027-01-01T00:00:00Z\","
-        "\"issued_at\":\"2026-12-01T00:00:00Z\",\"server_id\":\"lic-eu-1\"}";
+    const char tampered[] = "{\"seq\":42,\"instance_id\":\"11111111-1111-4111-8111-111111111111\","
+                            "\"telegram_id\":123456789,\"paid_until\":\"2033-01-01T00:00:00Z\","
+                            "\"trial_ends_at\":\"2027-01-01T00:00:00Z\","
+                            "\"issued_at\":\"2026-12-01T00:00:00Z\",\"server_id\":\"lic-eu-1\"}";
     CHECK(tg_license_verify_receipt(kp.pk, tampered, sig_b64) == TG_ERR_SIG);
     CHECK(tg_license_verify_receipt(kp.pk, receipt, "not-base64") == TG_ERR_FORMAT);
     CHECK(tg_license_verify_receipt(kp.pk, "{}", sig_b64) == TG_ERR_FORMAT);
@@ -185,18 +181,18 @@ static void build_lease_response(char *out, size_t out_size, int64_t now,
         "\"trial_ends_at\":\"2027-01-01T00:00:00Z\","
         "\"issued_at\":\"2026-12-01T00:00:00Z\",\"server_id\":\"lic-eu-1\"},"
         "\"receipt_sig\":\"AAAA\"";
-    const int n = snprintf(
-        out, out_size,
-        "{\"protocol_version\":1,\"request_id\":\"22222222-2222-4222-8222-222222222222\","
-        "\"ok\":true,\"server_id\":\"lic-eu-1\",\"seq\":7,\"payload\":{"
-        "\"instance_id\":\"11111111-1111-4111-8111-111111111111\",\"status\":\"active\","
-        "\"trial_ends_at\":\"%s\",\"paid_until\":\"%s\",\"grace_until\":\"%s\","
-        "\"api\":{\"api_id\":1234567,\"api_hash\":\"%s\",\"source\":\"system\"},"
-        "\"bundle\":{\"version\":\"1.4.2\",\"sha256\":\"%s\",\"size\":123,"
-        "\"channel\":\"stable\",\"min_server_version\":\"0.1.0\"},"
-        "\"emergency_list\":%s,%s}}",
-        trial, paid, grace, API_HASH, CERT_HEX, emergency_json,
-        include_receipt ? receipt : "\"receipt\":null");
+    const int n =
+        snprintf(out, out_size,
+                 "{\"protocol_version\":1,\"request_id\":\"22222222-2222-4222-8222-222222222222\","
+                 "\"ok\":true,\"server_id\":\"lic-eu-1\",\"seq\":7,\"payload\":{"
+                 "\"instance_id\":\"11111111-1111-4111-8111-111111111111\",\"status\":\"active\","
+                 "\"trial_ends_at\":\"%s\",\"paid_until\":\"%s\",\"grace_until\":\"%s\","
+                 "\"api\":{\"api_id\":1234567,\"api_hash\":\"%s\",\"source\":\"system\"},"
+                 "\"bundle\":{\"version\":\"1.4.2\",\"sha256\":\"%s\",\"size\":123,"
+                 "\"channel\":\"stable\",\"min_server_version\":\"0.1.0\"},"
+                 "\"emergency_list\":%s,%s}}",
+                 trial, paid, grace, API_HASH, CERT_HEX, emergency_json,
+                 include_receipt ? receipt : "\"receipt\":null");
     CHECK(n > 0 && (size_t)n < out_size);
 }
 
@@ -294,8 +290,7 @@ static void test_transport_flows(void)
                       "\"trial_ends_at\":\"2027-01-01T00:00:00Z\",\"status\":\"trial\"}}");
     tg_license_state_t state;
     tg_license_state_clear(&state);
-    const char phone_hash[] =
-        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    const char phone_hash[] = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     CHECK(tg_license_register(&client, &state, 123456789, phone_hash, now) == TG_OK);
     CHECK(strcmp(state.instance_id, INSTANCE_ID) == 0);
     CHECK(strcmp(state.status, "trial") == 0);
@@ -355,15 +350,15 @@ static void test_transport_flows(void)
 
     /* Маленький буфер и отказ сервера. */
     char small[8];
-    CHECK(tg_license_payments_history(&client, &state, small, sizeof(small), &history_len,
-                                      now) == TG_ERR_TOOBIG);
+    CHECK(tg_license_payments_history(&client, &state, small, sizeof(small), &history_len, now) ==
+          TG_ERR_TOOBIG);
     mock_set_response(&mock, "/v1/payments/history",
                       "{\"protocol_version\":1,\"request_id\":\"x\",\"ok\":false,"
                       "\"error\":{\"code\":\"instance_not_found\",\"message\":\"no\"}}");
     CHECK(tg_license_payments_history(&client, &state, history, sizeof(history), &history_len,
                                       now) == TG_ERR_NOTFOUND);
-    CHECK(tg_license_payments_history(NULL, &state, history, sizeof(history), &history_len,
-                                      now) == TG_ERR_INVAL);
+    CHECK(tg_license_payments_history(NULL, &state, history, sizeof(history), &history_len, now) ==
+          TG_ERR_INVAL);
 
     /* Коды ошибок. */
     mock_set_response(&mock, "/v1/license/heartbeat",
@@ -392,8 +387,7 @@ static void test_transport_flows(void)
 
     /* Без транспорта — состояние. */
     tg_license_client_t no_transport;
-    CHECK(tg_license_client_init(&no_transport, "https://lic.example.com:8443", CERT_HEX) ==
-          TG_OK);
+    CHECK(tg_license_client_init(&no_transport, "https://lic.example.com:8443", CERT_HEX) == TG_OK);
     CHECK(tg_license_lease(&no_transport, &state, "stable", now) == TG_ERR_STATE);
 }
 
@@ -515,8 +509,7 @@ static void test_invalid_inputs(void)
 {
     tg_license_client_t client;
     CHECK(tg_license_client_init(&client, "ftp://lic.example.com", CERT_HEX) == TG_ERR_INVAL);
-    CHECK(tg_license_client_init(&client, "https://lic.example.com/", CERT_HEX) ==
-          TG_ERR_INVAL);
+    CHECK(tg_license_client_init(&client, "https://lic.example.com/", CERT_HEX) == TG_ERR_INVAL);
     CHECK(tg_license_client_init(&client, "https://lic.example.com", "zz") == TG_ERR_INVAL);
     CHECK(tg_license_client_init(&client, NULL, CERT_HEX) == TG_ERR_INVAL);
 

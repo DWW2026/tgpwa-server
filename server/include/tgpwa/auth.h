@@ -53,9 +53,9 @@ typedef struct tg_auth tg_auth_t;
 
 /* Этап обновления, полученного от TDLib. */
 typedef enum {
-    TG_AUTH_UPDATE_NONE = 0,   /* не authorizationState */
-    TG_AUTH_UPDATE_STATE,      /* состояние изменилось */
-    TG_AUTH_UPDATE_PARAMETERS  /* нужно отправить setTdlibParameters */
+    TG_AUTH_UPDATE_NONE = 0,  /* не authorizationState */
+    TG_AUTH_UPDATE_STATE,     /* состояние изменилось */
+    TG_AUTH_UPDATE_PARAMETERS /* нужно отправить setTdlibParameters */
 } tg_auth_update_t;
 
 /* Значения по умолчанию + пересчитанный отпечаток. */

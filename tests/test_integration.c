@@ -31,7 +31,7 @@ static int g_failures;
 #define CHECK_CONTAINS(haystack, needle)                                                           \
     do {                                                                                           \
         if (strstr((haystack), (needle)) == NULL) {                                                \
-            (void)fprintf(stderr, "FAIL %s:%d: нет «%s» в:\n%s\n", __FILE__, __LINE__, (needle),  \
+            (void)fprintf(stderr, "FAIL %s:%d: нет «%s» в:\n%s\n", __FILE__, __LINE__, (needle),   \
                           (haystack));                                                             \
             g_failures++;                                                                          \
         }                                                                                          \
@@ -316,9 +316,7 @@ int main(void)
 
     mock_t mock;
     mock_init(&mock);
-    tg_tdlib_backend_t backend = { .user = &mock,
-                                   .send = mock_send,
-                                   .receive = mock_receive };
+    tg_tdlib_backend_t backend = { .user = &mock, .send = mock_send, .receive = mock_receive };
     tg_tdlib_worker_opts_t worker_opts;
     memset(&worker_opts, 0, sizeof(worker_opts));
     tg_tdlib_worker_t *worker = tg_tdlib_worker_create(&backend, &worker_opts);
@@ -379,9 +377,8 @@ int main(void)
         CHECK(ws_read_message(fd, message, sizeof(message), &message_len));
         CHECK_CONTAINS(message, "authorizationStateWaitPhoneNumber");
 
-        CHECK(ws_send_text(fd,
-                           "{\"id\":2,\"method\":\"setAuthenticationPhoneNumber\","
-                           "\"params\":{\"phone_number\":\"+70000000000\"}}"));
+        CHECK(ws_send_text(fd, "{\"id\":2,\"method\":\"setAuthenticationPhoneNumber\","
+                               "\"params\":{\"phone_number\":\"+70000000000\"}}"));
         CHECK(mock_pop_request(&mock, request, sizeof(request)));
         CHECK_CONTAINS(request, "\"@type\":\"setAuthenticationPhoneNumber\"");
         CHECK_CONTAINS(request, "\"@extra\":\"2\"");
@@ -425,8 +422,7 @@ int main(void)
         CHECK(mock_pop_request(&mock, request, sizeof(request)));
         CHECK_CONTAINS(request, "\"@type\":\"getChats\"");
         CHECK_CONTAINS(request, "\"@extra\":\"5\"");
-        mock_push(&mock,
-                  "{\"@type\":\"chats\",\"@extra\":\"5\",\"chat_ids\":[100,200]}");
+        mock_push(&mock, "{\"@type\":\"chats\",\"@extra\":\"5\",\"chat_ids\":[100,200]}");
         CHECK(ws_read_message(fd, message, sizeof(message), &message_len));
         CHECK_CONTAINS(message, "\"id\":5,\"ok\":true");
         CHECK_CONTAINS(message, "\"chat_ids\":[100,200]");

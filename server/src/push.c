@@ -166,8 +166,8 @@ static EVP_PKEY *load_vapid_key(const char *path)
 static bool export_pub(EVP_PKEY *key, uint8_t out[TG_PUSH_PUB_LEN])
 {
     size_t len = TG_PUSH_PUB_LEN;
-    if (EVP_PKEY_get_octet_string_param(key, OSSL_PKEY_PARAM_PUB_KEY, out, TG_PUSH_PUB_LEN,
-                                        &len) != 1 ||
+    if (EVP_PKEY_get_octet_string_param(key, OSSL_PKEY_PARAM_PUB_KEY, out, TG_PUSH_PUB_LEN, &len) !=
+            1 ||
         len != TG_PUSH_PUB_LEN || out[0] != 0x04) {
         return false;
     }
@@ -182,10 +182,10 @@ static EVP_PKEY *import_pub(const uint8_t pub[TG_PUSH_PUB_LEN])
     }
     EVP_PKEY *key = NULL;
     OSSL_PARAM params[3];
-    params[0] = OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME,
-                                                 (char *)"prime256v1", 0);
-    params[1] = OSSL_PARAM_construct_octet_string(OSSL_PKEY_PARAM_PUB_KEY, (void *)pub,
-                                                  TG_PUSH_PUB_LEN);
+    params[0] =
+        OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME, (char *)"prime256v1", 0);
+    params[1] =
+        OSSL_PARAM_construct_octet_string(OSSL_PKEY_PARAM_PUB_KEY, (void *)pub, TG_PUSH_PUB_LEN);
     params[2] = OSSL_PARAM_construct_end();
     if (EVP_PKEY_fromdata_init(ctx) != 1 ||
         EVP_PKEY_fromdata(ctx, &key, EVP_PKEY_PUBLIC_KEY, params) != 1) {
@@ -218,14 +218,14 @@ size_t tg_push_public_key_raw(const tg_push_t *push, uint8_t out[TG_PUSH_PUB_LEN
 /* HKDF и шифрование aes128gcm                                               */
 /* ------------------------------------------------------------------------- */
 
-static void hkdf_extract(const uint8_t *salt, size_t salt_len, const uint8_t *ikm,
-                         size_t ikm_len, uint8_t out[32])
+static void hkdf_extract(const uint8_t *salt, size_t salt_len, const uint8_t *ikm, size_t ikm_len,
+                         uint8_t out[32])
 {
     (void)tg_hmac_sha256(salt, salt_len, ikm, ikm_len, out);
 }
 
-static bool hkdf_expand(const uint8_t prk[32], const uint8_t *info, size_t info_len,
-                        uint8_t *out, size_t out_len)
+static bool hkdf_expand(const uint8_t prk[32], const uint8_t *info, size_t info_len, uint8_t *out,
+                        size_t out_len)
 {
     uint8_t t[32];
     size_t t_len = 0;
@@ -255,9 +255,8 @@ static bool hkdf_expand(const uint8_t prk[32], const uint8_t *info, size_t info_
     return true;
 }
 
-static bool aes128gcm_encrypt(const uint8_t key[16], const uint8_t nonce[12],
-                              const uint8_t *plain, size_t plain_len, uint8_t *out,
-                              size_t out_size, size_t *out_len)
+static bool aes128gcm_encrypt(const uint8_t key[16], const uint8_t nonce[12], const uint8_t *plain,
+                              size_t plain_len, uint8_t *out, size_t out_size, size_t *out_len)
 {
     if (out_size < plain_len + 16u) {
         return false;
@@ -289,8 +288,7 @@ tg_status_t tg_push_encrypt(const uint8_t ua_pub[TG_PUSH_PUB_LEN],
     if (ua_pub == NULL || auth == NULL || payload == NULL || out == NULL || out_len == NULL) {
         return TG_ERR_INVAL;
     }
-    if (len > TG_PUSH_MAX_PLAIN ||
-        out_size < 16u + 4u + 1u + TG_PUSH_PUB_LEN + len + 1u + 16u) {
+    if (len > TG_PUSH_MAX_PLAIN || out_size < 16u + 4u + 1u + TG_PUSH_PUB_LEN + len + 1u + 16u) {
         return TG_ERR_TOOBIG;
     }
 
@@ -381,8 +379,8 @@ tg_status_t tg_push_encrypt(const uint8_t ua_pub[TG_PUSH_PUB_LEN],
     memcpy(out + 21, as_pub, TG_PUSH_PUB_LEN);
 
     size_t cipher_len = 0;
-    const bool enc = aes128gcm_encrypt(cek, nonce, plain, len + 1u, out + 86,
-                                       out_size - 86u, &cipher_len);
+    const bool enc =
+        aes128gcm_encrypt(cek, nonce, plain, len + 1u, out + 86, out_size - 86u, &cipher_len);
     tg_secure_zero(plain, len + 1u);
     free(plain);
     tg_secure_zero(cek, sizeof(cek));
@@ -398,8 +396,8 @@ tg_status_t tg_push_encrypt(const uint8_t ua_pub[TG_PUSH_PUB_LEN],
 /* VAPID JWT                                                                 */
 /* ------------------------------------------------------------------------- */
 
-tg_status_t tg_push_vapid_jwt(const tg_push_t *push, const char *audience, int64_t now,
-                              char *out, size_t out_size)
+tg_status_t tg_push_vapid_jwt(const tg_push_t *push, const char *audience, int64_t now, char *out,
+                              size_t out_size)
 {
     if (push == NULL || !push->enabled || audience == NULL || out == NULL) {
         return TG_ERR_INVAL;
@@ -511,8 +509,8 @@ tg_status_t tg_push_add_subscription(tg_push_t *push, const char *json, size_t l
     size_t p256dh_len = 0;
     size_t auth_len = 0;
     if (!b64url_decode(p256dh_raw, p256dh, sizeof(p256dh), &p256dh_len) ||
-        !b64url_decode(auth_raw, auth, sizeof(auth), &auth_len) ||
-        p256dh_len != TG_PUSH_PUB_LEN || p256dh[0] != 0x04 || auth_len != TG_PUSH_AUTH_LEN) {
+        !b64url_decode(auth_raw, auth, sizeof(auth), &auth_len) || p256dh_len != TG_PUSH_PUB_LEN ||
+        p256dh[0] != 0x04 || auth_len != TG_PUSH_AUTH_LEN) {
         return TG_ERR_INVAL;
     }
 
@@ -585,8 +583,8 @@ static bool parse_endpoint(const char *url, char *host, size_t host_size, char *
      * запрещены, чтобы подписка не превратила сервер в SSRF-прокси. */
     for (const char *c = p; c < host_end; c++) {
         const char ch = *c;
-        if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
-              (ch >= '0' && ch <= '9') || ch == '.' || ch == '-')) {
+        if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
+              ch == '.' || ch == '-')) {
             return false;
         }
     }
@@ -676,8 +674,8 @@ static int https_post(const char *endpoint, const char *jwt, const char *pub_b64
         }
         if (write_ok) {
             char line[128];
-            if (BIO_gets(bio, line, sizeof(line)) > 0 &&
-                strncmp(line, "HTTP/1.", 7u) == 0 && strlen(line) >= 12u) {
+            if (BIO_gets(bio, line, sizeof(line)) > 0 && strncmp(line, "HTTP/1.", 7u) == 0 &&
+                strlen(line) >= 12u) {
                 status = (line[9] - '0') * 100 + (line[10] - '0') * 10 + (line[11] - '0');
             }
         }
@@ -847,8 +845,7 @@ void tg_push_on_message(tg_push_t *push, const char *json, size_t len)
     const int n = snprintf(payload, sizeof(payload),
                            "{\"title\":\"TGPWA\",\"body\":%s,\"chat_id\":%llu,"
                            "\"message_id\":%llu}",
-                           escaped, (unsigned long long)chat_id,
-                           (unsigned long long)message_id);
+                           escaped, (unsigned long long)chat_id, (unsigned long long)message_id);
     if (n < 0 || (size_t)n >= sizeof(payload)) {
         return;
     }
@@ -868,8 +865,7 @@ tg_push_t *tg_push_create(const char *vapid_key_path, const char *subject)
     pthread_mutex_init(&push->lock, NULL);
     pthread_cond_init(&push->cond, NULL);
     (void)tg_strlcpy(push->subject,
-                     (subject != NULL && subject[0] != '\0') ? subject
-                                                              : "mailto:admin@localhost",
+                     (subject != NULL && subject[0] != '\0') ? subject : "mailto:admin@localhost",
                      sizeof(push->subject));
     push->vapid = load_vapid_key(vapid_key_path);
     if (push->vapid == NULL) {

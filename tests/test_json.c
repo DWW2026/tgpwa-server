@@ -6,18 +6,18 @@
 
 static int g_failures;
 
-#define CHECK(cond)                                                                     \
-    do {                                                                                \
-        if (!(cond)) {                                                                  \
-            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);       \
-            g_failures++;                                                               \
-        }                                                                               \
+#define CHECK(cond)                                                                                \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                  \
+            g_failures++;                                                                          \
+        }                                                                                          \
     } while (0)
 
-#define PARSE_OK(doc, text, root)                                                       \
+#define PARSE_OK(doc, text, root)                                                                  \
     (tg_json_parse(&(doc), (text), sizeof(text) - 1u, &(root)) == TG_OK)
 
-#define PARSE_FAIL(doc, text, root, err)                                                \
+#define PARSE_FAIL(doc, text, root, err)                                                           \
     (tg_json_parse(&(doc), (text), sizeof(text) - 1u, &(root)) == (err))
 
 static void test_basic(void)
@@ -92,7 +92,8 @@ static void test_decode(void)
 static void test_escape_roundtrip(void)
 {
     /* "e" вынесен из \x-escape: иначе '\x01e' разбирается как один байт 0x1E. */
-    const char input[] = "a\"b\\c\nd\x01" "e";
+    const char input[] = "a\"b\\c\nd\x01"
+                         "e";
     char escaped[128];
     CHECK(tg_json_escape(input, sizeof(input) - 1u, escaped, sizeof(escaped)) == TG_OK);
     CHECK(escaped[0] == '"');

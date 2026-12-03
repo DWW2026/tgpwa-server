@@ -23,12 +23,12 @@
 
 static int g_failures;
 
-#define CHECK(cond)                                                                     \
-    do {                                                                                \
-        if (!(cond)) {                                                                  \
-            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);       \
-            g_failures++;                                                               \
-        }                                                                               \
+#define CHECK(cond)                                                                                \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                  \
+            g_failures++;                                                                          \
+        }                                                                                          \
     } while (0)
 
 static bool b64url_decode(tg_str_t in, uint8_t *out, size_t out_size, size_t *out_len)
@@ -54,14 +54,14 @@ static bool b64url_decode(tg_str_t in, uint8_t *out, size_t out_size, size_t *ou
     return tg_base64_decode(tg_str(tmp), out, out_size, out_len) == TG_OK;
 }
 
-static void hkdf_extract(const uint8_t *salt, size_t salt_len, const uint8_t *ikm,
-                         size_t ikm_len, uint8_t out[32])
+static void hkdf_extract(const uint8_t *salt, size_t salt_len, const uint8_t *ikm, size_t ikm_len,
+                         uint8_t out[32])
 {
     (void)tg_hmac_sha256(salt, salt_len, ikm, ikm_len, out);
 }
 
-static bool hkdf_expand(const uint8_t prk[32], const uint8_t *info, size_t info_len,
-                        uint8_t *out, size_t out_len)
+static bool hkdf_expand(const uint8_t prk[32], const uint8_t *info, size_t info_len, uint8_t *out,
+                        size_t out_len)
 {
     uint8_t t[32];
     size_t t_len = 0;
@@ -93,8 +93,8 @@ static EVP_PKEY *import_pub(const uint8_t pub[65])
     }
     EVP_PKEY *key = NULL;
     OSSL_PARAM params[3];
-    params[0] = OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME,
-                                                 (char *)"prime256v1", 0);
+    params[0] =
+        OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME, (char *)"prime256v1", 0);
     params[1] = OSSL_PARAM_construct_octet_string(OSSL_PKEY_PARAM_PUB_KEY, (void *)pub, 65);
     params[2] = OSSL_PARAM_construct_end();
     if (EVP_PKEY_fromdata_init(ctx) != 1 ||
@@ -308,8 +308,7 @@ static void test_subscriptions(tg_push_t *push)
     const char bad_sub[] = "{\"endpoint\":\"http://bad\"}";
     CHECK(tg_push_add_subscription(push, bad_sub, sizeof(bad_sub) - 1u) != TG_OK);
     CHECK(tg_push_remove_subscription(push, "https://push.example.com/sub/1") == TG_OK);
-    CHECK(tg_push_remove_subscription(push, "https://push.example.com/sub/1") ==
-          TG_ERR_NOTFOUND);
+    CHECK(tg_push_remove_subscription(push, "https://push.example.com/sub/1") == TG_ERR_NOTFOUND);
     EVP_PKEY_free(ua);
 }
 
@@ -409,8 +408,7 @@ static void test_http(const char *web_dir)
     (void)usleep(50000);
 
     char resp[4096];
-    const char *vapid_req =
-        "GET /api/push/vapid HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n";
+    const char *vapid_req = "GET /api/push/vapid HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n";
     size_t len = request(port, vapid_req, strlen(vapid_req), resp, sizeof(resp));
     CHECK(len > 0);
     CHECK(strstr(resp, "HTTP/1.1 200 OK") != NULL);

@@ -8,12 +8,12 @@
 
 static int g_failures;
 
-#define CHECK(cond)                                                                    \
-    do {                                                                               \
-        if (!(cond)) {                                                                 \
-            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);      \
-            g_failures++;                                                              \
-        }                                                                              \
+#define CHECK(cond)                                                                                \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                  \
+            g_failures++;                                                                          \
+        }                                                                                          \
     } while (0)
 
 static void test_accept_key(void)
@@ -115,7 +115,8 @@ static void test_rejects(void)
     /* Клиент без маски при require_mask=true. */
     size_t len = 0;
     CHECK(tg_ws_build_frame(frame, sizeof(frame), TG_WS_OP_TEXT, true, "x", 1, &len) == TG_OK);
-    CHECK(tg_ws_parse_frame(&parsed, frame, len, TG_MAX_WS_FRAME_BYTES, true) == TG_WS_RESULT_ERROR);
+    CHECK(tg_ws_parse_frame(&parsed, frame, len, TG_MAX_WS_FRAME_BYTES, true) ==
+          TG_WS_RESULT_ERROR);
 
     /* Серверный фрейм с маской при require_mask=false. */
     len = make_client_frame(frame, TG_WS_OP_TEXT, true, "x", 1, mask);
@@ -125,22 +126,26 @@ static void test_rejects(void)
     /* RSV-биты. */
     len = make_client_frame(frame, TG_WS_OP_TEXT, true, "x", 1, mask);
     frame[0] |= 0x40u;
-    CHECK(tg_ws_parse_frame(&parsed, frame, len, TG_MAX_WS_FRAME_BYTES, true) == TG_WS_RESULT_ERROR);
+    CHECK(tg_ws_parse_frame(&parsed, frame, len, TG_MAX_WS_FRAME_BYTES, true) ==
+          TG_WS_RESULT_ERROR);
     frame[0] &= (uint8_t)~0x40u;
 
     /* Неизвестный opcode 0x3. */
     len = make_client_frame(frame, 0x3, true, "x", 1, mask);
-    CHECK(tg_ws_parse_frame(&parsed, frame, len, TG_MAX_WS_FRAME_BYTES, true) == TG_WS_RESULT_ERROR);
+    CHECK(tg_ws_parse_frame(&parsed, frame, len, TG_MAX_WS_FRAME_BYTES, true) ==
+          TG_WS_RESULT_ERROR);
 
     /* Управляющий фрейм с payload > 125. */
     uint8_t big_payload[126];
     memset(big_payload, 'p', sizeof(big_payload));
     len = make_client_frame(frame, TG_WS_OP_PING, true, big_payload, sizeof(big_payload), mask);
-    CHECK(tg_ws_parse_frame(&parsed, frame, len, TG_MAX_WS_FRAME_BYTES, true) == TG_WS_RESULT_ERROR);
+    CHECK(tg_ws_parse_frame(&parsed, frame, len, TG_MAX_WS_FRAME_BYTES, true) ==
+          TG_WS_RESULT_ERROR);
 
     /* Фрагментированный управляющий фрейм. */
     len = make_client_frame(frame, TG_WS_OP_PING, false, "p", 1, mask);
-    CHECK(tg_ws_parse_frame(&parsed, frame, len, TG_MAX_WS_FRAME_BYTES, true) == TG_WS_RESULT_ERROR);
+    CHECK(tg_ws_parse_frame(&parsed, frame, len, TG_MAX_WS_FRAME_BYTES, true) ==
+          TG_WS_RESULT_ERROR);
 
     /* Превышение лимита max_payload. */
     static uint8_t huge[300];

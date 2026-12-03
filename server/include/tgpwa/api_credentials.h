@@ -23,10 +23,7 @@ extern "C" {
 #define TG_API_HASH_HEX_LEN 33u
 #define TG_API_CRED_PLAIN_MAX 128u
 
-typedef enum {
-    TG_API_MODE_DEFAULT = 0,
-    TG_API_MODE_CUSTOM = 1
-} tg_api_mode_t;
+typedef enum { TG_API_MODE_DEFAULT = 0, TG_API_MODE_CUSTOM = 1 } tg_api_mode_t;
 
 typedef struct {
     int64_t api_id;

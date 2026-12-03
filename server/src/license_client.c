@@ -39,8 +39,7 @@ bool tg_license_is_hex(const char *s, size_t len)
     }
     for (size_t i = 0; i < len; i++) {
         const char c = s[i];
-        const bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
-                         (c >= 'A' && c <= 'F');
+        const bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
         if (!hex) {
             return false;
         }
@@ -127,8 +126,8 @@ static tg_status_t make_request_id(char out[TG_LICENSE_UUID_LEN])
     const int n = snprintf(out, TG_LICENSE_UUID_LEN,
                            "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-"
                            "%02x%02x%02x%02x%02x%02x",
-                           b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10],
-                           b[11], b[12], b[13], b[14], b[15]);
+                           b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11],
+                           b[12], b[13], b[14], b[15]);
     return (n == (int)TG_LICENSE_UUID_LEN - 1) ? TG_OK : TG_ERR_IO;
 }
 
@@ -177,14 +176,14 @@ static bool extract_member_raw(const char *json, size_t len, const char *key, ch
         if (i + 1u + klen < len && memcmp(json + i + 1u, key, klen) == 0 &&
             json[i + 1u + klen] == '"') {
             size_t j = i + 1u + klen + 1u;
-            while (j < len && (json[j] == ' ' || json[j] == '\t' || json[j] == '\n' ||
-                               json[j] == '\r')) {
+            while (j < len &&
+                   (json[j] == ' ' || json[j] == '\t' || json[j] == '\n' || json[j] == '\r')) {
                 j++;
             }
             if (j < len && json[j] == ':') {
                 j++;
-                while (j < len && (json[j] == ' ' || json[j] == '\t' || json[j] == '\n' ||
-                                   json[j] == '\r')) {
+                while (j < len &&
+                       (json[j] == ' ' || json[j] == '\t' || json[j] == '\n' || json[j] == '\r')) {
                     j++;
                 }
                 if (j < len && json[j] == open_ch) {
@@ -406,8 +405,7 @@ static tg_status_t parse_envelope(const char *resp, size_t len, tg_json_doc_t *d
 }
 
 static tg_status_t build_envelope(const tg_license_client_t *client, const char *request_id,
-                                  int64_t now_unix, const char *payload, char *out,
-                                  size_t out_size)
+                                  int64_t now_unix, const char *payload, char *out, size_t out_size)
 {
     char when[TG_LICENSE_TS_LEN];
     tg_license_format_time(now_unix, when);
@@ -441,9 +439,9 @@ static tg_status_t post_json(tg_license_client_t *client, const char *path, cons
 /* Проверка подписей                                                         */
 /* ------------------------------------------------------------------------- */
 
-static tg_status_t verify_emergency(const uint8_t pk[TG_ED25519_PK_LEN],
-                                    const tg_json_value_t *obj, const char *raw, size_t raw_len,
-                                    uint64_t *out_version, char out_expires[TG_LICENSE_TS_LEN])
+static tg_status_t verify_emergency(const uint8_t pk[TG_ED25519_PK_LEN], const tg_json_value_t *obj,
+                                    const char *raw, size_t raw_len, uint64_t *out_version,
+                                    char out_expires[TG_LICENSE_TS_LEN])
 {
     uint64_t version = 0;
     char issued[TG_LICENSE_TS_LEN];
@@ -466,8 +464,7 @@ static tg_status_t verify_emergency(const uint8_t pk[TG_ED25519_PK_LEN],
 
     char text[TG_LICENSE_EMERGENCY_JSON_MAX + 128u];
     const int n = snprintf(text, sizeof(text), "tgpwa-emergency-list-v1\n%llu\n%s\n%s\n%.*s",
-                           (unsigned long long)version, issued, expires, (int)servers_len,
-                           servers);
+                           (unsigned long long)version, issued, expires, (int)servers_len, servers);
     if (n < 0 || (size_t)n >= sizeof(text)) {
         return TG_ERR_TOOBIG;
     }
@@ -572,8 +569,8 @@ static tg_status_t apply_emergency(tg_license_client_t *client, tg_license_state
 
     uint64_t verified_version = 0;
     char expires[TG_LICENSE_TS_LEN];
-    const tg_status_t st = verify_emergency(client->root_pubkey, obj, list_raw, list_len,
-                                            &verified_version, expires);
+    const tg_status_t st =
+        verify_emergency(client->root_pubkey, obj, list_raw, list_len, &verified_version, expires);
     if (st != TG_OK) {
         return st;
     }
@@ -597,8 +594,8 @@ static tg_status_t apply_emergency(tg_license_client_t *client, tg_license_state
 }
 
 static tg_status_t apply_payload(tg_license_client_t *client, tg_license_state_t *state,
-                                 const tg_json_value_t *payload, bool require_full,
-                                 const char *raw, size_t raw_len, int64_t now_unix)
+                                 const tg_json_value_t *payload, bool require_full, const char *raw,
+                                 size_t raw_len, int64_t now_unix)
 {
     tg_license_state_t next = *state;
     char tmp[TG_LICENSE_TS_LEN];
@@ -694,8 +691,7 @@ static tg_status_t apply_payload(tg_license_client_t *client, tg_license_state_t
         copy_str(next.receipt_sig, sizeof(next.receipt_sig), sig);
     }
 
-    const tg_status_t est =
-        apply_emergency(client, &next, payload, raw, raw_len, now_unix);
+    const tg_status_t est = apply_emergency(client, &next, payload, raw, raw_len, now_unix);
     if (est != TG_OK) {
         return est;
     }
@@ -799,8 +795,8 @@ static tg_status_t lease_like(tg_license_client_t *client, tg_license_state_t *s
     if (st != TG_OK) {
         return st;
     }
-    const bool full = (strcmp(path, "/v1/license/lease") == 0) ||
-                      (strcmp(path, "/v1/instance/import") == 0);
+    const bool full =
+        (strcmp(path, "/v1/license/lease") == 0) || (strcmp(path, "/v1/instance/import") == 0);
     return apply_payload(client, state, reply, full, resp, resp_len, now_unix);
 }
 
@@ -811,8 +807,7 @@ tg_status_t tg_license_lease(tg_license_client_t *client, tg_license_state_t *st
         return TG_ERR_INVAL;
     }
     char payload[128];
-    const int n = snprintf(payload, sizeof(payload), "{\"bundle_channel\":\"%s\"}",
-                           bundle_channel);
+    const int n = snprintf(payload, sizeof(payload), "{\"bundle_channel\":\"%s\"}", bundle_channel);
     if (n < 0 || (size_t)n >= sizeof(payload)) {
         return TG_ERR_TOOBIG;
     }
@@ -835,9 +830,9 @@ tg_status_t tg_license_heartbeat(tg_license_client_t *client, tg_license_state_t
             return TG_ERR_TOOBIG;
         }
     } else {
-        const int n = snprintf(payload, sizeof(payload),
-                               "{\"bundle_channel\":\"%s\",\"status\":\"running\"}",
-                               bundle_channel);
+        const int n =
+            snprintf(payload, sizeof(payload), "{\"bundle_channel\":\"%s\",\"status\":\"running\"}",
+                     bundle_channel);
         if (n < 0 || (size_t)n >= sizeof(payload)) {
             return TG_ERR_TOOBIG;
         }
@@ -846,8 +841,8 @@ tg_status_t tg_license_heartbeat(tg_license_client_t *client, tg_license_state_t
 }
 
 tg_status_t tg_license_payments_history(tg_license_client_t *client,
-                                        const tg_license_state_t *state, char *out,
-                                        size_t out_size, size_t *out_len, int64_t now_unix)
+                                        const tg_license_state_t *state, char *out, size_t out_size,
+                                        size_t *out_len, int64_t now_unix)
 {
     if (client == NULL || state == NULL || out == NULL || out_size == 0 || out_len == NULL) {
         return TG_ERR_INVAL;
@@ -961,34 +956,33 @@ static tg_status_t state_serialize(const tg_license_state_t *state, char *out, s
     if (st != TG_OK) {
         return st;
     }
-    const int n = snprintf(
-        out, out_size,
-        "tgpwa-license-state-v1\n"
-        "instance_id=%s\n"
-        "status=%s\n"
-        "api_mode=%s\n"
-        "trial_ends_at=%s\n"
-        "paid_until=%s\n"
-        "grace_until=%s\n"
-        "api_id=%lld\n"
-        "api_hash=%s\n"
-        "bundle_version=%s\n"
-        "bundle_sha256=%s\n"
-        "bundle_size=%llu\n"
-        "last_lease_at=%lld\n"
-        "receipt=%s\n"
-        "receipt_sig=%s\n"
-        "emergency=%s\n"
-        "emergency_version=%llu\n"
-        "emergency_expires_at=%s\n"
-        "valid=%d\n",
-        state->instance_id, state->status, state->api_mode, state->trial_ends_at,
-        state->paid_until, state->grace_until, (long long)state->api_id, state->api_hash,
-        state->bundle_version,
-        state->bundle_sha256, (unsigned long long)state->bundle_size,
-        (long long)state->last_lease_at, receipt_b64, state->receipt_sig, emergency_b64,
-        (unsigned long long)state->emergency_version, state->emergency_expires_at,
-        state->valid ? 1 : 0);
+    const int n = snprintf(out, out_size,
+                           "tgpwa-license-state-v1\n"
+                           "instance_id=%s\n"
+                           "status=%s\n"
+                           "api_mode=%s\n"
+                           "trial_ends_at=%s\n"
+                           "paid_until=%s\n"
+                           "grace_until=%s\n"
+                           "api_id=%lld\n"
+                           "api_hash=%s\n"
+                           "bundle_version=%s\n"
+                           "bundle_sha256=%s\n"
+                           "bundle_size=%llu\n"
+                           "last_lease_at=%lld\n"
+                           "receipt=%s\n"
+                           "receipt_sig=%s\n"
+                           "emergency=%s\n"
+                           "emergency_version=%llu\n"
+                           "emergency_expires_at=%s\n"
+                           "valid=%d\n",
+                           state->instance_id, state->status, state->api_mode, state->trial_ends_at,
+                           state->paid_until, state->grace_until, (long long)state->api_id,
+                           state->api_hash, state->bundle_version, state->bundle_sha256,
+                           (unsigned long long)state->bundle_size, (long long)state->last_lease_at,
+                           receipt_b64, state->receipt_sig, emergency_b64,
+                           (unsigned long long)state->emergency_version,
+                           state->emergency_expires_at, state->valid ? 1 : 0);
     if (n < 0 || (size_t)n >= out_size) {
         return TG_ERR_TOOBIG;
     }
@@ -1165,9 +1159,8 @@ tg_status_t tg_license_state_load(const char *path, const uint8_t key[TG_AEAD_KE
     }
     struct stat sb;
     if (fstat(fd, &sb) != 0 || sb.st_size <= 0 ||
-        (size_t)sb.st_size >
-            TG_LICENSE_STATE_MAGIC_LEN + TG_AEAD_NONCE_LEN + TG_LICENSE_STATE_MAX +
-                TG_AEAD_TAG_LEN) {
+        (size_t)sb.st_size > TG_LICENSE_STATE_MAGIC_LEN + TG_AEAD_NONCE_LEN + TG_LICENSE_STATE_MAX +
+                                 TG_AEAD_TAG_LEN) {
         (void)close(fd);
         return TG_ERR_FORMAT;
     }

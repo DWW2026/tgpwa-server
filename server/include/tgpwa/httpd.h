@@ -38,10 +38,10 @@ typedef tg_status_t (*tg_httpd_billing_history_fn)(void *user, char *out, size_t
                                                    size_t *out_len);
 
 typedef struct {
-    const char *host;    /* по умолчанию 127.0.0.1 */
-    uint16_t port;       /* 0 — выбрать свободный порт */
-    tg_vfs_t *vfs;       /* бандл PWA; владение остаётся у вызывающего */
-    const char *origin;  /* ожидаемый Origin для WS; NULL — не проверять */
+    const char *host; /* по умолчанию 127.0.0.1 */
+    uint16_t port;    /* 0 — выбрать свободный порт */
+    tg_vfs_t *vfs; /* бандл PWA; владение остаётся у вызывающего */
+    const char *origin; /* ожидаемый Origin для WS; NULL — не проверять */
     tg_license_state_t *license; /* состояние для /api/session (может быть NULL) */
     /* TDLib-воркер и JSON-роутер (владение остаётся у вызывающего).
      * NULL — WS отвечает 503 tdlib_not_ready. */

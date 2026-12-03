@@ -104,8 +104,7 @@ static tg_status_t parse_string_raw(parser_t *p, tg_str_t *raw)
             }
             if (cp >= 0xD800u && cp <= 0xDBFFu) {
                 /* Старший суррогат обязан сопровождаться младшим. */
-                if (p->pos + 2u > p->len || p->buf[p->pos] != '\\' ||
-                    p->buf[p->pos + 1u] != 'u') {
+                if (p->pos + 2u > p->len || p->buf[p->pos] != '\\' || p->buf[p->pos + 1u] != 'u') {
                     return TG_ERR_FORMAT;
                 }
                 p->pos += 2;

@@ -17,12 +17,12 @@
 
 static int g_failures;
 
-#define CHECK(cond)                                                                     \
-    do {                                                                                \
-        if (!(cond)) {                                                                  \
-            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);       \
-            g_failures++;                                                               \
-        }                                                                               \
+#define CHECK(cond)                                                                                \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            (void)fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                  \
+            g_failures++;                                                                          \
+        }                                                                                          \
     } while (0)
 
 typedef struct {
@@ -328,9 +328,8 @@ int main(void)
     char resp[8192];
 
     /* 1. Главная страница из VFS. */
-    CHECK(request(port,
-                  "GET / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp, sizeof(resp)) >
-          0);
+    CHECK(request(port, "GET / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
+                  sizeof(resp)) > 0);
     CHECK(strstr(resp, "HTTP/1.1 200") != NULL);
     CHECK(strstr(resp, "TGPWA") != NULL);
     CHECK(strstr(resp, "X-Content-Type-Options: nosniff") != NULL);
@@ -367,9 +366,8 @@ int main(void)
     CHECK(strstr(resp, "GZDATA") != NULL);
 
     /* 3b. Нехэшированный ассет перепроверяется по ETag, а не кэшируется на год. */
-    CHECK(request(port,
-                  "GET /assets/plain.js HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
-                  sizeof(resp)) > 0);
+    CHECK(request(port, "GET /assets/plain.js HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
+                  resp, sizeof(resp)) > 0);
     CHECK(strstr(resp, "HTTP/1.1 200") != NULL);
     CHECK(strstr(resp, "Cache-Control: no-cache") != NULL);
     CHECK(strstr(resp, "ETag: \"") != NULL);
@@ -378,8 +376,8 @@ int main(void)
     CHECK(request(port, "GET /missing HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
                   sizeof(resp)) > 0);
     CHECK(strstr(resp, "HTTP/1.1 404") != NULL);
-    CHECK(request(port, "GET /../etc/passwd HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
-                  resp, sizeof(resp)) > 0);
+    CHECK(request(port, "GET /../etc/passwd HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n", resp,
+                  sizeof(resp)) > 0);
     CHECK(strstr(resp, "HTTP/1.1 400") != NULL);
 
     /* 5. healthz и session. */
@@ -431,8 +429,7 @@ int main(void)
     CHECK(strstr(resp, "\"authenticated\":true") != NULL);
 
     /* История платежей: без cookie — 403, с cookie — JSON от callback. */
-    CHECK(request(port,
-                  "GET /api/billing/history HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
+    CHECK(request(port, "GET /api/billing/history HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
                   resp, sizeof(resp)) > 0);
     CHECK(strstr(resp, "HTTP/1.1 403") != NULL);
     char history_req[256];
@@ -501,8 +498,8 @@ int main(void)
 
         uint8_t frame[256];
         const char msg[] = "{\"id\":1,\"method\":\"getChats\"}";
-        const size_t frame_len = ws_client_frame(frame, TG_WS_OP_TEXT, (const uint8_t *)msg,
-                                                 strlen(msg));
+        const size_t frame_len =
+            ws_client_frame(frame, TG_WS_OP_TEXT, (const uint8_t *)msg, strlen(msg));
         CHECK(send_all(fd, frame, frame_len));
         char reply[1024];
         size_t reply_len = 0;
@@ -519,8 +516,8 @@ int main(void)
         reply[reply_len] = '\0';
         CHECK(strstr(reply, "tdlib_not_ready") != NULL);
         /* Ошибка до TDLib всё равно адресуется запросу клиента. */
-        CHECK(memmem(reply, reply_len, "\"id\":1,\"ok\":false",
-                     strlen("\"id\":1,\"ok\":false")) != NULL);
+        CHECK(memmem(reply, reply_len, "\"id\":1,\"ok\":false", strlen("\"id\":1,\"ok\":false")) !=
+              NULL);
 
         /* 10. С запущенным воркером запрос уходит в TDLib, ответ возвращается. */
         CHECK(tg_tdlib_worker_start(tdlib) == TG_OK);
@@ -530,11 +527,10 @@ int main(void)
         char auth_params[1024];
         size_t auth_params_len = 0;
         CHECK(tg_auth_apply_update(auth, ready_state, strlen(ready_state), auth_params,
-                                   sizeof(auth_params), &auth_params_len) ==
-              TG_AUTH_UPDATE_STATE);
+                                   sizeof(auth_params), &auth_params_len) == TG_AUTH_UPDATE_STATE);
         const char msg2[] = "{\"id\":2,\"method\":\"getChats\"}";
-        const size_t frame_len2 = ws_client_frame(frame, TG_WS_OP_TEXT, (const uint8_t *)msg2,
-                                                  strlen(msg2));
+        const size_t frame_len2 =
+            ws_client_frame(frame, TG_WS_OP_TEXT, (const uint8_t *)msg2, strlen(msg2));
         CHECK(send_all(fd, frame, frame_len2));
         CHECK(mock_tdlib_wait_request(&mock));
         pthread_mutex_lock(&mock.lock);
@@ -543,7 +539,8 @@ int main(void)
         CHECK(strstr(mock.request, "\"method\"") == NULL);
         pthread_mutex_unlock(&mock.lock);
 
-        mock_tdlib_push_response(&mock, "{\"@type\":\"chats\",\"@extra\":\"2\",\"chat_ids\":[1,2]}");
+        mock_tdlib_push_response(&mock,
+                                 "{\"@type\":\"chats\",\"@extra\":\"2\",\"chat_ids\":[1,2]}");
         char reply2[2048];
         size_t reply2_len = 0;
         while (reply2_len + 1u < sizeof(reply2)) {
@@ -562,8 +559,8 @@ int main(void)
 
         /* 11. Метод вне allowlist отклоняется роутером до TDLib. */
         const char msg3[] = "{\"id\":3,\"method\":\"getSupergroupMembers\"}";
-        const size_t frame_len3 = ws_client_frame(frame, TG_WS_OP_TEXT, (const uint8_t *)msg3,
-                                                  strlen(msg3));
+        const size_t frame_len3 =
+            ws_client_frame(frame, TG_WS_OP_TEXT, (const uint8_t *)msg3, strlen(msg3));
         CHECK(send_all(fd, frame, frame_len3));
         char reply3[1024];
         size_t reply3_len = 0;
@@ -582,14 +579,14 @@ int main(void)
         CHECK(strstr(reply3, "method_not_allowed") != NULL);
 
         /* 12. updateAuthorizationState транслируется как authState. */
-        mock_tdlib_push_response(&mock,
-                                 "{\"@type\":\"updateAuthorizationState\","
-                                 "\"authorization_state\":{\"@type\":\"authorizationStateWaitCode\"}}");
+        mock_tdlib_push_response(
+            &mock, "{\"@type\":\"updateAuthorizationState\","
+                   "\"authorization_state\":{\"@type\":\"authorizationStateWaitCode\"}}");
         char auth_reply[2048];
         size_t auth_reply_len = 0;
         while (auth_reply_len + 1u < sizeof(auth_reply)) {
-            const ssize_t n = recv(fd, auth_reply + auth_reply_len,
-                                   sizeof(auth_reply) - 1u - auth_reply_len, 0);
+            const ssize_t n =
+                recv(fd, auth_reply + auth_reply_len, sizeof(auth_reply) - 1u - auth_reply_len, 0);
             if (n <= 0) {
                 break;
             }
@@ -609,8 +606,8 @@ int main(void)
 
         /* 13. В состоянии waitCode обычные методы отклоняются с 409. */
         const char msg4[] = "{\"id\":4,\"method\":\"getChats\"}";
-        const size_t frame_len4 = ws_client_frame(frame, TG_WS_OP_TEXT, (const uint8_t *)msg4,
-                                                  strlen(msg4));
+        const size_t frame_len4 =
+            ws_client_frame(frame, TG_WS_OP_TEXT, (const uint8_t *)msg4, strlen(msg4));
         CHECK(send_all(fd, frame, frame_len4));
         char reply4[1024];
         size_t reply4_len = 0;
@@ -629,8 +626,7 @@ int main(void)
         CHECK(strstr(reply4, "invalid_state") != NULL);
 
         /* 14. Realtime-событие updateNewMessage доходит до клиента. */
-        mock_tdlib_push_response(&mock,
-                                 "{\"@type\":\"updateNewMessage\",\"message\":{\"id\":77}}");
+        mock_tdlib_push_response(&mock, "{\"@type\":\"updateNewMessage\",\"message\":{\"id\":77}}");
         char event_reply[2048];
         size_t event_reply_len = 0;
         while (event_reply_len + 1u < sizeof(event_reply)) {

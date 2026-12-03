@@ -37,9 +37,9 @@ extern "C" {
 
 typedef enum {
     TG_LICENSE_MODE_ACTIVE = 0, /* active/trial: полный режим */
-    TG_LICENSE_MODE_GRACE,      /* сервер недоступен/срок истёк, но grace идёт */
-    TG_LICENSE_MODE_READONLY,   /* grace истёк: только чтение истории */
-    TG_LICENSE_MODE_UNKNOWN     /* состояния нет */
+    TG_LICENSE_MODE_GRACE, /* сервер недоступен/срок истёк, но grace идёт */
+    TG_LICENSE_MODE_READONLY, /* grace истёк: только чтение истории */
+    TG_LICENSE_MODE_UNKNOWN   /* состояния нет */
 } tg_license_mode_t;
 
 typedef struct {
@@ -121,8 +121,8 @@ tg_status_t tg_license_import(tg_license_client_t *client, tg_license_state_t *s
  * {"payments":[...]} (NUL-терминированный). Требует заполненный instance_id
  * в client (tg_license_client_set_instance). */
 tg_status_t tg_license_payments_history(tg_license_client_t *client,
-                                        const tg_license_state_t *state, char *out,
-                                        size_t out_size, size_t *out_len, int64_t now_unix);
+                                        const tg_license_state_t *state, char *out, size_t out_size,
+                                        size_t *out_len, int64_t now_unix);
 
 /* Шифрованное состояние: файл = magic || nonce(12) || AEAD(plain), права 0600,
  * запись атомарная (tmp + rename). */

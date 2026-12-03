@@ -16,8 +16,8 @@
 
 static bool key_char_ok(char c)
 {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-           c == '_' || c == '.' || c == '-';
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' ||
+           c == '.' || c == '-';
 }
 
 static char *trim_left(char *s)
@@ -152,8 +152,8 @@ tg_status_t tg_config_parse(tg_config_t *cfg, const char *data, size_t len, cons
         }
         const size_t line_len = end - pos;
         if (line_len >= TG_CONFIG_MAX_LINE) {
-            TG_LOG_ERROR("конфиг %s:%u: строка длиннее %u байт",
-                         source ? source : "<memory>", line_no, TG_CONFIG_MAX_LINE);
+            TG_LOG_ERROR("конфиг %s:%u: строка длиннее %u байт", source ? source : "<memory>",
+                         line_no, TG_CONFIG_MAX_LINE);
             return TG_ERR_TOOBIG;
         }
 
@@ -171,13 +171,15 @@ tg_status_t tg_config_parse(tg_config_t *cfg, const char *data, size_t len, cons
         if (*p == '[') {
             char *close = strchr(p, ']');
             if (close == NULL) {
-                TG_LOG_ERROR("конфиг %s:%u: незакрытая секция", source ? source : "<memory>", line_no);
+                TG_LOG_ERROR("конфиг %s:%u: незакрытая секция", source ? source : "<memory>",
+                             line_no);
                 return TG_ERR_FORMAT;
             }
             *close = '\0';
             const size_t sec_len = strlen(p + 1);
             if (sec_len == 0 || sec_len >= TG_CONFIG_MAX_SECTION) {
-                TG_LOG_ERROR("конфиг %s:%u: недопустимая секция", source ? source : "<memory>", line_no);
+                TG_LOG_ERROR("конфиг %s:%u: недопустимая секция", source ? source : "<memory>",
+                             line_no);
                 return TG_ERR_FORMAT;
             }
             memcpy(section, p + 1, sec_len + 1);
@@ -187,7 +189,8 @@ tg_status_t tg_config_parse(tg_config_t *cfg, const char *data, size_t len, cons
 
         char *eq = strchr(p, '=');
         if (eq == NULL) {
-            TG_LOG_ERROR("конфиг %s:%u: ожидается key = value", source ? source : "<memory>", line_no);
+            TG_LOG_ERROR("конфиг %s:%u: ожидается key = value", source ? source : "<memory>",
+                         line_no);
             return TG_ERR_FORMAT;
         }
         *eq = '\0';
@@ -207,7 +210,8 @@ tg_status_t tg_config_parse(tg_config_t *cfg, const char *data, size_t len, cons
             written = snprintf(full_key, sizeof(full_key), "%s", key);
         }
         if (written < 0 || (size_t)written >= sizeof(full_key)) {
-            TG_LOG_ERROR("конфиг %s:%u: ключ слишком длинный", source ? source : "<memory>", line_no);
+            TG_LOG_ERROR("конфиг %s:%u: ключ слишком длинный", source ? source : "<memory>",
+                         line_no);
             return TG_ERR_TOOBIG;
         }
 
