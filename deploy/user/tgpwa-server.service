@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+[Unit]
+Description=TGPWA instance server (Telegram PWA gateway)
+Documentation=https://github.com/tgpwa/tgpwa-server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tgpwa
+Group=tgpwa
+ExecStart=/opt/tgpwa/bin/tgpwa-server --config /etc/tgpwa/server.conf
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=20s
+KillSignal=SIGTERM
+
+# mlock для api_id/api_hash, VFS бандла и license_state.
+LimitMEMLOCK=infinity
+LimitNOFILE=65536
+LimitCORE=0
+UMask=0077
+
+# Изоляция
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Записывать можно только состояние TDLib и локальный кэш.
+ReadWritePaths=/var/lib/tgpwa
+StateDirectory=tgpwa
+StateDirectoryMode=0700
+RuntimeDirectory=tgpwa
+LogsDirectory=tgpwa
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tgpwa-server
+
+[Install]
+WantedBy=multi-user.target

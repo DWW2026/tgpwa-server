@@ -1,0 +1,11 @@
+{
+  "provider": {
+    "name": "",
+    "url": ""
+  },
+  "plans": [
+    { "id": "1m", "months": 1, "title": "1 месяц", "price": 0, "currency": "" },
+    { "id": "3m", "months": 3, "title": "3 месяца", "price": 0, "currency": "" },
+    { "id": "12m", "months": 12, "title": "12 месяцев", "price": 0, "currency": "" }
+  ]
+}

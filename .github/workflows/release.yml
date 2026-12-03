@@ -1,0 +1,244 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  server:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Зависимости
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libssl-dev zlib1g-dev minisign file
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Проверка JS
+        run: |
+          for f in web/assets/app.js web/assets/settings.js web/assets/billing.js web/sw.js; do
+            node --check "$f"
+          done
+          node --test tests/web
+
+      - name: Сборка
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTGPWA_WERROR=ON
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+
+      - name: Проверка protocol_version
+        run: |
+          test "$(cat protocol_version)" = "1"
+          grep -q 'protocol_version' docs/protocol-app.md
+          grep -q 'protocol_version' docs/protocol-license.md
+
+      - name: Пакеты
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist/pkg
+          cp build/bin/tgpwa-server dist/pkg/
+          cp -a web install tools docs LICENSE NOTICE README.md CHANGELOG.md DCO TRADEMARK.md SECURITY.md protocol_version dist/pkg/
+          rm -f dist/pkg/web/package.json
+          tar -C dist/pkg -czf "dist/tgpwa-server-linux-${{ matrix.arch }}.tar.gz" .
+          tar -C web --exclude=./package.json -czf "dist/tgpwa-web-${VERSION}.tar.gz" .
+
+      - name: Проверка состава пакета
+        run: |
+          set -eu
+          rm -rf dist/verify
+          mkdir -p dist/verify/server
+          tar -C dist/verify/server -xzf "dist/tgpwa-server-linux-${{ matrix.arch }}.tar.gz"
+          forbidden='(^|/)(\.env(\..*)?|license_state\.bin|bundle_cache\.bin|session\.json|[^/]*\.sqlite3?|core|core\.[0-9]+|vgcore\..*|[^/]*\.log|[^/]*\.pem|[^/]*\.key|[^/]*\.p12|[^/]*\.crt|[^/]*\.minisig)$|/node_modules/|/\.git/'
+          if find dist/verify -type f -print | grep -Eq "$forbidden"; then
+            echo "В релизных пакетах найдены запрещённые файлы:" >&2
+            find dist/verify -type f -print | grep -E "$forbidden" >&2
+            exit 1
+          fi
+          for f in tgpwa-server protocol_version install/install-server.sh web/index.html web/sw.js; do
+            test -f "dist/verify/server/$f" || { echo "нет $f" >&2; exit 1; }
+          done
+          test -x dist/verify/server/tgpwa-server
+          file dist/verify/server/tgpwa-server | grep -q 'ELF 64-bit'
+          rm -rf dist/verify
+
+      - name: Выгрузка серверных артефактов
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  installers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            os: linux
+            arch: amd64
+            ext: ""
+          - runner: ubuntu-24.04-arm
+            os: linux
+            arch: arm64
+            ext: ""
+          - runner: windows-latest
+            os: windows
+            arch: amd64
+            ext: ".exe"
+          - runner: macos-13
+            os: darwin
+            arch: amd64
+            ext: ""
+          - runner: macos-14
+            os: darwin
+            arch: arm64
+            ext: ""
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Зависимости Fyne (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev xorg-dev libxxf86vm-dev
+
+      - name: Компилятор для cgo (Windows)
+        if: runner.os == 'Windows'
+        run: choco install mingw -y --no-progress
+
+      - name: Тесты installer-core
+        working-directory: installer
+        run: go test ./core/... -count=1
+
+      - name: Сборка мастера
+        working-directory: installer
+        shell: bash
+        env:
+          CGO_ENABLED: "1"
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            export PATH="/c/ProgramData/chocolatey/bin:$PATH"
+            export CC=gcc
+          fi
+          mkdir -p dist
+          go build -tags gui -trimpath -ldflags "-s -w" \
+            -o "dist/tgpwa-install-server-${GOOS}-${GOARCH}${{ matrix.ext }}" \
+            ./cmd/tgpwa-install-server
+          test -s "dist/tgpwa-install-server-${GOOS}-${GOARCH}${{ matrix.ext }}"
+
+      - name: Выгрузка мастера
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.os }}-${{ matrix.arch }}
+          path: installer/dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [server, installers]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Зависимости
+        run: sudo apt-get update && sudo apt-get install -y minisign
+
+      - name: Сбор артефактов
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: release.json
+        run: |
+          set -eu
+          VERSION="${GITHUB_REF_NAME#v}"
+          python3 - <<'PY'
+          import hashlib, json, os, glob
+          version = os.environ["GITHUB_REF_NAME"].lstrip("v")
+          files = []
+          def add(path, arch):
+              if not os.path.isfile(path):
+                  return
+              digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+              files.append({
+                  "name": os.path.basename(path),
+                  "arch": arch,
+                  "sha256": digest,
+                  "size": os.path.getsize(path),
+              })
+          for arch in ("amd64", "arm64"):
+              add(f"dist/tgpwa-server-linux-{arch}.tar.gz", arch)
+          for path in sorted(glob.glob("dist/tgpwa-install-server-*")):
+              name = os.path.basename(path)
+              arch = "arm64" if name.endswith("-arm64") or name.endswith("-arm64.exe") else "amd64"
+              add(path, arch)
+          protocol = open("protocol_version").read().strip()
+          manifest = {
+              "version": version,
+              "channel": "stable",
+              "protocol_version": int(protocol),
+              "files": files,
+          }
+          json.dump(manifest, open("dist/release.json", "w"), ensure_ascii=False, indent=2)
+          PY
+          (cd dist && sha256sum tgpwa-server-linux-*.tar.gz tgpwa-web-*.tar.gz tgpwa-install-server-* release.json > sha256sums.txt)
+
+      - name: Подпись minisign
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          if [ -z "${MINISIGN_SECRET_KEY:-}" ]; then
+            echo "MINISIGN_SECRET_KEY не задан: релиз будет без подписи"
+            exit 0
+          fi
+          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$RUNNER_TEMP/minisign.key"
+          chmod 600 "$RUNNER_TEMP/minisign.key"
+          minisign -Sm dist/sha256sums.txt -s "$RUNNER_TEMP/minisign.key"
+          minisign -Sm dist/release.json -s "$RUNNER_TEMP/minisign.key"
+          rm -f "$RUNNER_TEMP/minisign.key"
+
+      - name: SBOM (CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: dist/sbom.cdx.json
+          artifact-name: sbom.cdx.json
+
+      - name: Публикация
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/tgpwa-server-linux-*.tar.gz
+            dist/tgpwa-web-*.tar.gz
+            dist/tgpwa-install-server-*
+            dist/release.json
+            dist/release.json.minisig
+            dist/sha256sums.txt
+            dist/sha256sums.txt.minisig
+            dist/sbom.cdx.json
+          fail_on_unmatched_files: false

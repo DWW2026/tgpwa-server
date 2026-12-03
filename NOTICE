@@ -1,0 +1,24 @@
+TGPWA — сервер инстанса
+Copyright (C) 2026 TGPWA contributors
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License as published by the Free Software Foundation, version 3 only.
+See the LICENSE file for the full text.
+
+Сторонние компоненты и их лицензии:
+
+| Компонент | Версия | Лицензия | Использование |
+|---|---|---|---|
+| TDLib (libtdjson) | 1.8.x | Boost Software License 1.0 | Telegram MTProto, локальный кэш |
+| yyjson | 0.10.x | MIT | парсинг JSON в роутере команд |
+| OpenSSL | 3.x | Apache-2.0 | TLS-клиент, Ed25519, AEAD, sha256 |
+| zlib | 1.3.x | Zlib | распаковка бандла PWA в RAM |
+| Vite | 6.x | MIT | сборка PWA (dev/build) |
+| TypeScript | 5.x | Apache-2.0 | исходники PWA |
+| Tailwind CSS | 4.x | MIT | стили PWA |
+| virtua | 0.41.x | MIT | виртуальный скролл чатов |
+| lottie-web | 5.x | MIT | анимированные стикеры |
+
+Все перечисленные лицензии совместимы с AGPL-3.0-only.
+
+Telegram является товарным знаком Telegram FZ-LLC. Проект не аффилирован с Telegram.

@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Генерация PKI инстанса TGPWA:
+#   - серверный CA и сертификат домена (для Caddy);
+#   - клиентский CA и клиентские сертификаты mTLS (+ PKCS#12 для .mobileconfig).
+#
+# Пример:
+#   tgpwa-cert init   --dir /etc/tgpwa/pki --domain tg.example.com
+#   tgpwa-cert client --dir /etc/tgpwa/pki --name phone --password 'secret'
+#   tgpwa-cert fingerprint --dir /etc/tgpwa/pki --cert clients/phone.pem
+
+set -euo pipefail
+
+PROG="$(basename "$0")"
+DAYS_CA=3650
+DAYS_CERT=825
+FORCE=0
+
+usage() {
+    cat <<EOF
+usage: $PROG <command> [options]
+
+commands:
+  init         создать серверный и клиентский CA + серверный сертификат
+  server       перевыпустить серверный сертификат (CA должна существовать)
+  client       выпустить клиентский сертификат и PKCS#12
+  fingerprint  напечатать sha256 отпечаток сертификата
+
+options:
+  --dir DIR        каталог PKI (обязателен)
+  --domain DOMAIN  домен для серверного сертификата (init/server)
+  --name NAME      имя клиента (client), по умолчанию phone
+  --password PASS  пароль PKCS#12 (client), по умолчанию генерируется
+  --days N         срок действия сертификата (по умолчанию $DAYS_CERT)
+  --force          перезаписать существующие файлы
+  -h, --help       эта справка
+EOF
+}
+
+die() {
+    echo "$PROG: $*" >&2
+    exit 1
+}
+
+log() {
+    echo "$PROG: $*" >&2
+}
+
+need_openssl() {
+    command -v openssl >/dev/null 2>&1 || die "openssl не найден"
+}
+
+rand_password() {
+    if command -v openssl >/dev/null 2>&1; then
+        openssl rand -base64 18 | tr -d '/+=' | cut -c1-20
+    else
+        head -c 18 /dev/urandom | base64 | tr -d '/+=' | cut -c1-20
+    fi
+}
+
+check_target() {
+    local path="$1"
+    if [ -e "$path" ] && [ "$FORCE" -ne 1 ]; then
+        die "файл уже существует: $path (используйте --force)"
+    fi
+}
+
+make_ca() {
+    local dir="$1" name="$2" cn="$3"
+    local key="$dir/$name.key" cert="$dir/$name.pem"
+    check_target "$key"
+    check_target "$cert"
+    mkdir -p "$dir"
+    openssl req -x509 -newkey rsa:3072 -nodes -sha256 \
+        -keyout "$key" -out "$cert" -days "$DAYS_CA" \
+        -subj "/CN=$cn" \
+        -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
+        -addext "keyUsage=critical,keyCertSign,cRLSign" \
+        -addext "subjectKeyIdentifier=hash" >/dev/null 2>&1
+    chmod 0600 "$key"
+    chmod 0644 "$cert"
+    log "CA создана: $cert"
+}
+
+sign_cert() {
+    local dir="$1" ca="$2" ca_key="$3" name="$4" cn="$5" eku="$6" san="$7"
+    local key="$dir/$name.key" csr="$dir/$name.csr" cert="$dir/$name.pem"
+    check_target "$key"
+    check_target "$cert"
+
+    local addext="basicConstraints=critical,CA:FALSE"
+    addext="$addext
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=$eku"
+    if [ -n "$san" ]; then
+        addext="$addext
+subjectAltName=$san"
+    fi
+
+    openssl req -new -newkey rsa:2048 -nodes -sha256 \
+        -keyout "$key" -out "$csr" -subj "/CN=$cn" >/dev/null 2>&1
+    chmod 0600 "$key"
+
+    local extfile
+    extfile="$(mktemp)"
+    printf '%s\n' "$addext" >"$extfile"
+    openssl x509 -req -in "$csr" -CA "$ca" -CAkey "$ca_key" -CAcreateserial \
+        -out "$cert" -days "$DAYS_CERT" -sha256 -extfile "$extfile" >/dev/null 2>&1
+    rm -f "$extfile" "$csr"
+    chmod 0644 "$cert"
+    log "сертификат создан: $cert"
+}
+
+cmd_init() {
+    local dir="$1" domain="$2"
+    [ -n "$domain" ] || die "нужен --domain"
+    make_ca "$dir" "server-ca" "TGPWA Server CA"
+    make_ca "$dir" "client-ca" "TGPWA Client CA"
+    sign_cert "$dir" "$dir/server-ca.pem" "$dir/server-ca.key" "server" "$domain" \
+        "serverAuth" "DNS:$domain"
+}
+
+cmd_server() {
+    local dir="$1" domain="$2"
+    [ -n "$domain" ] || die "нужен --domain"
+    [ -f "$dir/server-ca.pem" ] || die "нет $dir/server-ca.pem — выполните init"
+    sign_cert "$dir" "$dir/server-ca.pem" "$dir/server-ca.key" "server" "$domain" \
+        "serverAuth" "DNS:$domain"
+}
+
+cmd_client() {
+    local dir="$1" name="$2" password="$3"
+    [ -f "$dir/client-ca.pem" ] || die "нет $dir/client-ca.pem — выполните init"
+    mkdir -p "$dir/clients"
+    local base="$dir/clients/$name"
+    sign_cert "$dir/clients" "$dir/client-ca.pem" "$dir/client-ca.key" "$name" \
+        "TGPWA client $name" "clientAuth" ""
+
+    if [ -z "$password" ]; then
+        password="$(rand_password)"
+    fi
+    check_target "$base.p12"
+    openssl pkcs12 -export -out "$base.p12" -inkey "$base.key" -in "$base.pem" \
+        -certfile "$dir/client-ca.pem" -passout "pass:$password" >/dev/null 2>&1
+    chmod 0600 "$base.p12"
+    printf 'PASSWORD=%s\n' "$password"
+    log "PKCS#12 создан: $base.p12"
+}
+
+cmd_fingerprint() {
+    local path="$1"
+    [ -f "$path" ] || die "нет файла: $path"
+    openssl x509 -in "$path" -noout -fingerprint -sha256 | sed 's/^sha256 Fingerprint=//I'
+}
+
+main() {
+    local command="${1:-}"
+    if [ -z "$command" ] || [ "$command" = "-h" ] || [ "$command" = "--help" ]; then
+        usage
+        exit 0
+    fi
+    shift
+
+    local dir="" domain="" name="phone" password="" cert=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --dir) dir="${2:-}"; shift 2 ;;
+            --domain) domain="${2:-}"; shift 2 ;;
+            --name) name="${2:-}"; shift 2 ;;
+            --password) password="${2:-}"; shift 2 ;;
+            --days) DAYS_CERT="${2:-}"; shift 2 ;;
+            --cert) cert="${2:-}"; shift 2 ;;
+            --force) FORCE=1; shift ;;
+            -h|--help) usage; exit 0 ;;
+            *) die "неизвестный аргумент: $1" ;;
+        esac
+    done
+
+    need_openssl
+    [ -n "$dir" ] || die "нужен --dir"
+
+    case "$command" in
+        init) cmd_init "$dir" "$domain" ;;
+        server) cmd_server "$dir" "$domain" ;;
+        client) cmd_client "$dir" "$name" "$password" ;;
+        fingerprint)
+            [ -n "$cert" ] || die "нужен --cert"
+            cmd_fingerprint "$dir/$cert"
+            ;;
+        *) usage; die "неизвестная команда: $command" ;;
+    esac
+}
+
+main "$@"

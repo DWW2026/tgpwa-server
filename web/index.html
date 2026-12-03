@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>TGPWA</title>
+    <meta name="description" content="Персональный Telegram-клиент" />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/assets/app.css" />
+    <script type="module" src="/assets/app.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <section id="auth-screen" class="screen" aria-live="polite">
+        <form id="auth-form" class="card" novalidate>
+          <h1>TGPWA</h1>
+          <p id="auth-hint">Подключение к серверу…</p>
+          <label id="auth-label" for="auth-input" hidden>Значение</label>
+          <input id="auth-input" name="value" autocomplete="off" hidden />
+          <button id="auth-submit" type="submit" hidden>Продолжить</button>
+          <p id="auth-error" class="error" role="alert"></p>
+          <p id="license-hint" class="muted"></p>
+        </form>
+      </section>
+
+      <section id="main-screen" class="screen" hidden>
+        <aside id="sidebar">
+          <header class="sidebar-header">
+            <span id="me-name">Telegram</span>
+            <span class="sidebar-actions">
+              <button id="billing-btn" class="secondary push-btn" type="button" title="Лицензия и оплата">💳</button>
+              <button id="settings-btn" class="secondary push-btn" type="button" title="Настройки">⚙</button>
+              <button id="lock-btn" class="secondary push-btn" type="button" title="Экран блокировки">🔓</button>
+              <button id="push-btn" class="secondary push-btn" type="button" hidden>🔕</button>
+              <span id="conn-status" class="badge" title="Состояние соединения">…</span>
+            </span>
+          </header>
+          <nav id="folder-tabs" class="folder-tabs" aria-label="Папки чатов" hidden></nav>
+          <ul id="chat-list" class="chat-list"></ul>
+        </aside>
+
+        <main id="conversation">
+          <header class="conversation-header">
+            <button id="back-btn" type="button" aria-label="Назад">‹</button>
+            <span id="chat-title">Выберите чат</span>
+            <span class="conversation-spacer"></span>
+            <button id="read-btn" class="secondary push-btn" type="button" title="Отметить прочитанным" hidden>✓</button>
+          </header>
+          <ol id="message-list" class="message-list"></ol>
+          <form id="compose" class="compose" autocomplete="off">
+            <div id="quick-menu" class="quick-menu" role="menu" hidden></div>
+            <button id="quick-btn" class="secondary quick-btn" type="button" title="Быстрые ответы" aria-haspopup="menu" aria-expanded="false">⚡</button>
+            <input id="message-input" placeholder="Сообщение" maxlength="4096" />
+            <button type="submit">Отправить</button>
+          </form>
+        </main>
+      </section>
+
+      <section id="settings-panel" class="settings-panel" hidden>
+        <form id="settings-form" class="card settings-card">
+          <h2>Настройки</h2>
+          <label class="check-row">
+            <input id="set-mark-deleted" type="checkbox" />
+            <span>Помечать удалённые сообщения вместо удаления из ленты</span>
+          </label>
+          <label class="check-row">
+            <input id="set-stealth-read" type="checkbox" />
+            <span>Стелс-чтение: не отправлять отметки о прочтении автоматически</span>
+          </label>
+          <label for="set-quick-replies">Быстрые ответы — по одному в строке</label>
+          <textarea
+            id="set-quick-replies"
+            rows="5"
+            maxlength="8000"
+            placeholder="Здравствуйте!&#10;Отвечу чуть позже."
+          ></textarea>
+          <p class="muted">Настройки хранятся только в этом браузере. Экспорт не содержит PIN и ключей.</p>
+          <div class="settings-actions">
+            <button id="settings-save" type="submit">Сохранить</button>
+            <button id="settings-export" class="secondary" type="button">Экспорт</button>
+            <button id="settings-close" class="secondary" type="button">Закрыть</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="billing-panel" class="settings-panel" hidden>
+        <div class="card settings-card">
+          <h2>Лицензия и оплата</h2>
+          <p id="billing-status" class="muted">Загрузка…</p>
+          <p id="billing-detail" class="muted"></p>
+          <div id="billing-plans" class="billing-plans"></div>
+          <p id="billing-provider" class="muted"></p>
+          <div id="billing-history" class="billing-history muted"></div>
+          <div class="settings-actions">
+            <button id="billing-close" class="secondary" type="button">Закрыть</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" role="status" hidden></div>
+    </div>
+
+    <div id="offline-banner" class="offline-banner" role="status" hidden>
+      Нет соединения с сервером
+    </div>
+
+    <section id="lock-screen" class="lock-screen" hidden>
+      <form id="lock-form" class="card lock-card" novalidate>
+        <h2 id="lock-title">Введите PIN</h2>
+        <p class="muted">Локальная блокировка интерфейса. Данные на сервере не шифруются этим PIN.</p>
+        <input
+          id="lock-input"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="8"
+          placeholder="PIN"
+        />
+        <p id="lock-error" class="error" role="alert"></p>
+        <button id="lock-submit" type="submit">Разблокировать</button>
+        <button id="lock-biometry" class="secondary" type="button" hidden>Биометрия</button>
+      </form>
+    </section>
+  </body>
+</html>

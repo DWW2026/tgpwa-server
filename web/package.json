@@ -1,0 +1,9 @@
+{
+  "name": "tgpwa-web",
+  "private": true,
+  "type": "module",
+  "description": "Dependency-free PWA инстанса TGPWA; package.json нужен только для Node-тестов ES-модулей.",
+  "scripts": {
+    "test": "node --test ../../tests/web"
+  }
+}

@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# TLS-терминация и обязательный mTLS для пользовательского домена.
+# C-сервер слушает только localhost:8081 и наружу не публикуется.
+
+{
+	# Глобальные настройки: без телеметрии и с явным email для ACME.
+	email {$TGPWA_ACME_EMAIL}
+	admin off
+}
+
+{$TGPWA_DOMAIN} {
+	# Шаг 1 аутентификации: клиентский сертификат обязателен и проверяется
+	# до передачи любых HTTP-данных. Без сертификата — разрыв на TLS-рукопожатии.
+	tls {
+		client_auth {
+			mode require_and_verify
+			trust_pool file /etc/tgpwa/pki/client-ca.pem
+		}
+	}
+
+	# Медиа и скачивания не сжимаем: это уже сжатые форматы, а для Range/206
+	# сжатие усложняет проксирование и ломает Content-Length.
+	@compressible not path /media/* /download/*
+	encode @compressible zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+		-X-Powered-By
+	}
+
+	# Healthcheck не требует приложения и полезен для мониторинга изнутри VPS.
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# Всё остальное, включая /ws, проксируется в C-сервер.
+	# flush_interval -1 обязателен, чтобы WebSocket-кадры не буферизовались.
+	reverse_proxy 127.0.0.1:8081 {
+		flush_interval -1
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		transport http {
+			read_timeout 1h
+			write_timeout 1h
+			dial_timeout 5s
+		}
+	}
+
+	log {
+		output file /var/log/caddy/tgpwa-access.log {
+			roll_size 50MiB
+			roll_keep 5
+		}
+		format json
+	}
+}

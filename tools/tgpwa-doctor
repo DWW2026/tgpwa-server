@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Диагностика установленного инстанса TGPWA: бинарь, конфиг, права, TDLib,
+# systemd, Caddy, порт, healthz, лицензия и сроки сертификатов.
+#
+# Пример:
+#   tgpwa-doctor
+#   tgpwa-doctor --config /etc/tgpwa/server.conf
+
+set -uo pipefail
+
+PROG="$(basename "$0")"
+CONFIG="/etc/tgpwa/server.conf"
+PREFIX="/opt/tgpwa"
+ETC="/etc/tgpwa"
+VAR="/var/lib/tgpwa"
+BIN="$PREFIX/bin/tgpwa-server"
+HEALTH_URL="http://127.0.0.1:8081/healthz"
+
+FAILED=0
+WARNED=0
+
+ok() { printf '  OK    %s\n' "$*"; }
+warn() { printf '  WARN  %s\n' "$*"; WARNED=$((WARNED + 1)); }
+fail() { printf '  FAIL  %s\n' "$*"; FAILED=$((FAILED + 1)); }
+section() { printf '\n%s\n' "$*"; }
+
+conf_get() {
+    local key="$1"
+    [ -f "$CONFIG" ] || return 1
+    awk -F= -v k="$key" '
+        { sub(/^[ \t]+/, "", $1); sub(/[ \t]+$/, "", $1); }
+        $1 == k { sub(/^[^=]*=/, ""); sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print; exit }
+    ' "$CONFIG"
+}
+
+check_file() {
+    local path="$1" mode="$2" label="$3"
+    if [ ! -e "$path" ]; then
+        fail "$label отсутствует: $path"
+        return
+    fi
+    local actual
+    actual="$(stat -c '%a' "$path" 2>/dev/null || echo '?')"
+    if [ -n "$mode" ] && [ "$actual" != "$mode" ]; then
+        warn "$label: права $actual, ожидаются $mode ($path)"
+    else
+        ok "$label: $path"
+    fi
+}
+
+main() {
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --config) CONFIG="${2:-}"; shift 2 ;;
+            --prefix) PREFIX="${2:-}"; shift 2 ;;
+            --help|-h)
+                echo "usage: $PROG [--config PATH] [--prefix DIR]"
+                exit 0
+                ;;
+            *) echo "$PROG: неизвестный аргумент: $1" >&2; exit 2 ;;
+        esac
+    done
+    BIN="$PREFIX/bin/tgpwa-server"
+
+    section "Бинарь и конфиг"
+    if [ -x "$BIN" ]; then
+        ok "бинарь: $BIN ($("$BIN" --version 2>/dev/null | head -1))"
+    else
+        fail "бинарь не найден или не исполним: $BIN"
+    fi
+    if [ -r "$CONFIG" ]; then
+        ok "конфиг: $CONFIG"
+    else
+        fail "конфиг не читается: $CONFIG"
+    fi
+
+    local listen_host listen_port web_root
+    listen_host="$(conf_get listen_host || true)"
+    listen_port="$(conf_get listen_port || true)"
+    web_root="$(conf_get web_root || true)"
+    listen_host="${listen_host:-127.0.0.1}"
+    listen_port="${listen_port:-8081}"
+    HEALTH_URL="http://${listen_host}:${listen_port}/healthz"
+
+    section "Каталоги и права"
+    check_file "$ETC" "700" "каталог конфигов"
+    check_file "$VAR" "700" "каталог состояния"
+    if [ -n "$web_root" ] && [ -d "$web_root" ]; then
+        ok "PWA: $web_root"
+    else
+        warn "каталог PWA не найден (web_root=${web_root:-не задан})"
+    fi
+    if [ -f "$VAR/session.json" ]; then
+        check_file "$VAR/session.json" "600" "session.json"
+    else
+        warn "session.json ещё не создан (появится после первого входа)"
+    fi
+
+    section "TDLib и память"
+    if ldconfig -p 2>/dev/null | grep -q 'libtdjson'; then
+        ok "libtdjson найдена"
+    else
+        fail "libtdjson не найдена: Telegram-транспорт не работает"
+    fi
+    if ulimit -l 2>/dev/null | grep -q 'unlimited'; then
+        ok "RLIMIT_MEMLOCK: unlimited"
+    else
+        warn "RLIMIT_MEMLOCK=$(ulimit -l 2>/dev/null || echo '?') — проверьте LimitMEMLOCK в unit"
+    fi
+
+    section "Сервисы"
+    if command -v systemctl >/dev/null 2>&1; then
+        if systemctl is-active --quiet tgpwa-server; then
+            ok "systemd: tgpwa-server active"
+        else
+            fail "systemd: tgpwa-server не запущен"
+        fi
+        if command -v caddy >/dev/null 2>&1; then
+            if systemctl is-active --quiet caddy; then
+                ok "systemd: caddy active"
+            else
+                warn "systemd: caddy не запущен (mTLS-терминация недоступна)"
+            fi
+        else
+            warn "caddy не установлен"
+        fi
+    else
+        warn "systemd не обнаружен (контейнер?)"
+    fi
+
+    section "Сеть"
+    if command -v curl >/dev/null 2>&1; then
+        local code
+        code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$HEALTH_URL" || true)"
+        if [ "$code" = "200" ]; then
+            ok "healthz: $HEALTH_URL → 200"
+        else
+            fail "healthz: $HEALTH_URL → ${code:-нет ответа}"
+        fi
+    else
+        warn "curl не установлен, healthz не проверен"
+    fi
+
+    section "Лицензия"
+    local state key
+    state="$(conf_get license.state || true)"
+    key="$(conf_get license.state_key || true)"
+    if [ -n "$state" ] && [ -f "$state" ]; then
+        check_file "$state" "600" "license_state"
+        if [ -n "$key" ] && [ -f "$key" ]; then
+            check_file "$key" "600" "ключ состояния"
+            if [ -x "$BIN" ]; then
+                if "$BIN" --check-license --license-state "$state" --license-state-key "$key" \
+                    >/tmp/tgpwa-doctor-license.txt 2>&1; then
+                    ok "лицензия: $("$BIN" --check-license --license-state "$state" \
+                        --license-state-key "$key" 2>/dev/null | head -1)"
+                else
+                    warn "лицензия: $(tail -1 /tmp/tgpwa-doctor-license.txt)"
+                fi
+                rm -f /tmp/tgpwa-doctor-license.txt
+            fi
+        else
+            warn "ключ состояния лицензии не задан"
+        fi
+    else
+        warn "license_state не задан или отсутствует"
+    fi
+
+    section "Сертификаты"
+    local pki="$ETC/pki"
+    for cert in "$pki/server.pem" "$pki/client-ca.pem" "$pki/server-ca.pem"; do
+        if [ -f "$cert" ]; then
+            if openssl x509 -in "$cert" -noout -checkend 604800 >/dev/null 2>&1; then
+                local end
+                end="$(openssl x509 -in "$cert" -noout -enddate 2>/dev/null | cut -d= -f2)"
+                ok "$(basename "$cert"): действует до $end"
+            else
+                fail "$(basename "$cert"): истекает в течение 7 дней"
+            fi
+        else
+            warn "нет сертификата: $cert"
+        fi
+    done
+
+    printf '\nИтог: %d ошибок, %d предупреждений\n' "$FAILED" "$WARNED"
+    [ "$FAILED" -eq 0 ]
+}
+
+main "$@"

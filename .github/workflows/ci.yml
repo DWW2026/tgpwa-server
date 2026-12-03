@@ -1,0 +1,134 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, RelWithDebInfo]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Зависимости
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev zlib1g-dev
+      - name: Конфигурация
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DTGPWA_WERROR=ON
+      - name: Сборка
+        run: cmake --build build --parallel
+      - name: Тесты
+        run: ctest --test-dir build --output-on-failure
+      - name: Самопроверка бинаря
+        run: ./build/bin/tgpwa-server --check
+
+  sanitize:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev zlib1g-dev clang
+      - name: Сборка с ASan/UBSan
+        env:
+          CC: clang
+        run: |
+          cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+            -DTGPWA_SANITIZE=ON -DTGPWA_WERROR=ON
+          cmake --build build-asan --parallel
+      - name: Тесты под санитайзерами
+        env:
+          ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --test-dir build-asan --output-on-failure
+
+  valgrind:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev zlib1g-dev valgrind
+      - name: Сборка
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTGPWA_WERROR=ON
+          cmake --build build --parallel
+      - name: Утечки и ошибки памяти
+        run: |
+          for test in auth license_client media httpd fuzz_smoke; do
+            valgrind --quiet --error-exitcode=1 --leak-check=full \
+              --errors-for-leak-kinds=definite \
+              "./build/bin/test_${test}"
+          done
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: SPDX-заголовки
+        run: |
+          missing=0
+          while IFS= read -r f; do
+            head -n 2 "$f" | grep -q "SPDX-License-Identifier: AGPL-3.0-only" || {
+              echo "нет SPDX: $f"; missing=1; }
+          done < <(find common server tests web install tools installer -type f \
+                     \( -name '*.c' -o -name '*.h' -o -name '*.js' -o -name '*.go' -o -name '*.sh' -o -name 'tgpwa-*' \))
+          exit $missing
+      - name: Запрещённые функции
+        run: |
+          if grep -rnE '\b(strcpy|strcat|sprintf|gets|alloca)\s*\(' common server --include='*.c' --include='*.h'; then
+            echo "найдены небезопасные функции"; exit 1
+          fi
+      - name: Форматирование
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang-format
+          find common server tests -type f \( -name '*.c' -o -name '*.h' \) \
+            -exec clang-format --dry-run --Werror {} +
+      - name: Лицензионные файлы на месте
+        run: |
+          test -s LICENSE && test -s NOTICE && test -s TRADEMARK.md && test -s SECURITY.md
+          grep -q "GNU AFFERO GENERAL PUBLIC LICENSE" LICENSE
+
+  installer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Зависимости Fyne
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev xorg-dev libxxf86vm-dev
+      - name: Тесты installer-core
+        working-directory: installer
+        run: go test ./... -count=1
+      - name: Сборка CLI и GUI
+        working-directory: installer
+        run: |
+          go build ./...
+          go build -tags gui ./...
+      - name: go vet
+        working-directory: installer
+        run: go vet ./... && go vet -tags gui ./...
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Синтаксис JS
+        run: node --check web/assets/app.js && node --check web/assets/settings.js && node --check web/assets/billing.js && node --check web/sw.js
+      - name: Тесты настроек PWA
+        run: node --test tests/web
+      - name: Манифест PWA
+        run: node -e "JSON.parse(require('fs').readFileSync('web/manifest.webmanifest','utf8'))"
+      - name: Оболочка установщика
+        run: |
+          for f in install/install-server.sh tools/tgpwa-cert tools/tgpwa-mobileconfig tools/tgpwa-doctor; do
+            bash -n "$f"
+          done

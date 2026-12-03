@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Собирает .mobileconfig с клиентским сертификатом mTLS (PKCS#12) и CA инстанса.
+# Для iOS профиль устанавливается одним нажатием; на Android PKCS#12
+# импортируется вручную (инструкция выводится вместе с QR).
+#
+# Пример:
+#   tgpwa-mobileconfig --p12 clients/phone.p12 --password 'secret' \
+#       --name phone --domain tg.example.com --ca client-ca.pem \
+#       --out phone.mobileconfig --qr phone.png
+
+set -euo pipefail
+
+PROG="$(basename "$0")"
+P12=""
+PASSWORD=""
+NAME="phone"
+DOMAIN=""
+OUT=""
+CA=""
+QR=""
+
+usage() {
+    cat <<EOF
+usage: $PROG --p12 FILE --password PASS --name NAME --domain DOMAIN --out FILE
+             [--ca FILE] [--qr FILE]
+
+  --p12 FILE       PKCS#12 с клиентским ключом и сертификатом
+  --password PASS  пароль PKCS#12 (попадает в профиль)
+  --name NAME      имя профиля/устройства
+  --domain DOMAIN  домен инстанса (для подписи профиля)
+  --out FILE       куда записать .mobileconfig
+  --ca FILE        корневой/клиентский CA (PEM) для payload
+  --qr FILE        сохранить QR с профилем (нужен qrencode)
+EOF
+}
+
+die() {
+    echo "$PROG: $*" >&2
+    exit 1
+}
+
+log() {
+    echo "$PROG: $*" >&2
+}
+
+xml_escape() {
+    sed -e 's/&/\&/g' -e 's/</\</g' -e 's/>/\>/g' -e 's/"/\"/g'
+}
+
+uuid() {
+    if command -v uuidgen >/dev/null 2>&1; then
+        uuidgen | tr '[:upper:]' '[:lower:]'
+    else
+        openssl rand -hex 16 | sed 's/\(........\)\(....\)\(....\)\(....\)\(............\)/\1-\2-\3-\4-\5/'
+    fi
+}
+
+main() {
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --p12) P12="${2:-}"; shift 2 ;;
+            --password) PASSWORD="${2:-}"; shift 2 ;;
+            --name) NAME="${2:-}"; shift 2 ;;
+            --domain) DOMAIN="${2:-}"; shift 2 ;;
+            --out) OUT="${2:-}"; shift 2 ;;
+            --ca) CA="${2:-}"; shift 2 ;;
+            --qr) QR="${2:-}"; shift 2 ;;
+            -h|--help) usage; exit 0 ;;
+            *) die "неизвестный аргумент: $1" ;;
+        esac
+    done
+
+    [ -n "$P12" ] || die "нужен --p12"
+    [ -n "$PASSWORD" ] || die "нужен --password"
+    [ -n "$OUT" ] || die "нужен --out"
+    [ -f "$P12" ] || die "нет файла: $P12"
+    command -v openssl >/dev/null 2>&1 || die "openssl не найден"
+
+    openssl pkcs12 -in "$P12" -noout -passin "pass:$PASSWORD" >/dev/null 2>&1 ||
+        die "не удалось открыть PKCS#12 (неверный пароль?)"
+
+    local p12_b64
+    p12_b64="$(base64 -w0 "$P12")"
+
+    local ca_payload=""
+    if [ -n "$CA" ]; then
+        [ -f "$CA" ] || die "нет файла: $CA"
+        local ca_b64 ca_uuid
+        ca_b64="$(openssl x509 -in "$CA" -outform der 2>/dev/null | base64 -w0)"
+        [ -n "$ca_b64" ] || die "не удалось прочитать CA: $CA"
+        ca_uuid="$(uuid)"
+        ca_payload="$(cat <<EOF
+    <dict>
+      <key>PayloadCertificateFileName</key><string>$(basename "$CA")</string>
+      <key>PayloadContent</key><data>$ca_b64</data>
+      <key>PayloadDescription</key><string>CA инстанса TGPWA</string>
+      <key>PayloadDisplayName</key><string>TGPWA CA</string>
+      <key>PayloadIdentifier</key><string>com.tgpwa.ca.$ca_uuid</string>
+      <key>PayloadType</key><string>com.apple.security.root</string>
+      <key>PayloadUUID</key><string>$ca_uuid</string>
+      <key>PayloadVersion</key><integer>1</integer>
+    </dict>
+EOF
+)"
+    fi
+
+    local client_uuid profile_uuid
+    client_uuid="$(uuid)"
+    profile_uuid="$(uuid)"
+    local display_name
+    display_name="$(printf '%s' "TGPWA $NAME" | xml_escape)"
+    local domain_xml
+    domain_xml="$(printf '%s' "$DOMAIN" | xml_escape)"
+
+    mkdir -p "$(dirname "$OUT")"
+    umask 077
+    cat >"$OUT" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+$ca_payload
+    <dict>
+      <key>PayloadCertificateFileName</key><string>$(printf '%s' "$NAME" | xml_escape).p12</string>
+      <key>PayloadContent</key><data>$p12_b64</data>
+      <key>PayloadDescription</key><string>Клиентский сертификат TGPWA для mTLS</string>
+      <key>PayloadDisplayName</key><string>$display_name</string>
+      <key>PayloadIdentifier</key><string>com.tgpwa.client.$client_uuid</string>
+      <key>PayloadType</key><string>com.apple.security.pkcs12</string>
+      <key>PayloadUUID</key><string>$client_uuid</string>
+      <key>PayloadVersion</key><integer>1</integer>
+      <key>Password</key><string>$(printf '%s' "$PASSWORD" | xml_escape)</string>
+    </dict>
+  </array>
+  <key>PayloadDescription</key><string>Профиль доступа к TGPWA ($domain_xml)</string>
+  <key>PayloadDisplayName</key><string>$display_name</string>
+  <key>PayloadIdentifier</key><string>com.tgpwa.profile.$profile_uuid</string>
+  <key>PayloadOrganization</key><string>TGPWA</string>
+  <key>PayloadRemovalDisallowed</key><false/>
+  <key>PayloadType</key><string>Configuration</string>
+  <key>PayloadUUID</key><string>$profile_uuid</string>
+  <key>PayloadVersion</key><integer>1</integer>
+</dict>
+</plist>
+EOF
+    chmod 0600 "$OUT"
+    log "профиль записан: $OUT"
+
+    if [ -n "$QR" ]; then
+        if command -v qrencode >/dev/null 2>&1; then
+            if qrencode -o "$QR" -t PNG <"$OUT" 2>/dev/null; then
+                chmod 0600 "$QR"
+                log "QR записан: $QR"
+            else
+                log "предупреждение: профиль слишком велик для QR, PNG не создан"
+            fi
+        else
+            log "предупреждение: qrencode не найден, QR не создан"
+        fi
+    fi
+
+    cat <<EOF
+
+Установка профиля:
+  iOS:     AirDrop/Файлы → открыть .mobileconfig → Настройки → Профиль → Установить.
+  Android: Настройки → Безопасность → Шифрование и учётные данные →
+           Установить сертификат → VPN и приложения → выбрать .p12
+           (пароль: $PASSWORD).
+EOF
+}
+
+main "$@"

@@ -1,0 +1,49 @@
+# сборка
+build/
+build-asan/
+build-*/
+cmake-build-*/
+*.o
+*.a
+*.so
+compile_commands.json
+
+# desktop-инсталляторы
+installer/bin/
+installer/dist/
+installer/*.exe
+installer/*.app
+installer/*.dmg
+installer/*.AppImage
+installer/*.test
+installer/**/profiles.json
+
+# PWA
+web/node_modules/
+web/dist/
+web/.vite/
+npm-debug.log*
+
+# локальные секреты и состояние
+.env
+.env.*
+*.pem
+*.key
+!tests/fixtures/*.pem
+license_state.bin
+bundle_cache.bin
+session.json
+*.sqlite
+*.sqlite3
+
+# логи и дампы
+*.log
+core
+core.*
+vgcore.*
+
+# редакторы
+.idea/
+.vscode/
+*.swp
+.DS_Store
