@@ -6,9 +6,11 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
@@ -320,6 +322,14 @@ func runFyneGUI() error {
 	)
 
 	window.SetContent(container.NewBorder(nil, footer, nil, nil, tabs))
+
+	// Headless smoke-режим: под xvfb окно и все виджеты создаются, Fyne
+	// инициализируется, а затем приложение корректно завершается. Это
+	// проверяет сборку с -tags gui без ручного участия оператора.
+	if os.Getenv("TGPWA_GUI_SMOKE") != "" {
+		time.AfterFunc(1500*time.Millisecond, application.Quit)
+	}
+
 	window.ShowAndRun()
 	return nil
 }

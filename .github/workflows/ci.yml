@@ -159,6 +159,30 @@ jobs:
         if: failure()
         run: docker logs tgpwa-sshd || true
 
+  # Smoke-тест GUI: Fyne-окно и все виджеты реально поднимаются под виртуальным
+  # дисплеем xvfb и приложение корректно завершается по TGPWA_GUI_SMOKE.
+  # Ловит падения сборки -tags gui и ошибки инициализации GL в headless-среде.
+  ui-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - name: Зависимости Fyne и xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev xorg-dev libxxf86vm-dev xvfb
+      - name: Сборка GUI
+        working-directory: installer
+        run: go build -tags gui -o bin/tgpwa-install-server ./cmd/tgpwa-install-server
+      - name: Smoke-запуск GUI под xvfb
+        working-directory: installer
+        env:
+          TGPWA_GUI_SMOKE: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: timeout 60 xvfb-run -a ./bin/tgpwa-install-server -gui
+
   web:
     runs-on: ubuntu-24.04
     steps:
