@@ -128,6 +128,11 @@ jobs:
         with:
           go-version: "1.25"
 
+      # MSYS2-шелл не наследует Windows PATH; путь к Go передаём в env.
+      - name: Путь к Go
+        shell: bash
+        run: echo "GO_BIN=$(dirname "$(command -v go)")" >> "$GITHUB_ENV"
+
       - name: Зависимости Fyne (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -187,6 +192,7 @@ jobs:
           GOARCH: arm64
           CC: clang
         run: |
+          export PATH="$GO_BIN:$PATH"
           mkdir -p dist
           go build -tags gui -trimpath -ldflags "-s -w" \
             -o "dist/tgpwa-install-server-windows-arm64.exe" \
