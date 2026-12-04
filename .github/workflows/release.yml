@@ -128,11 +128,6 @@ jobs:
         with:
           go-version: "1.25"
 
-      # MSYS2-шелл не наследует Windows PATH; путь к Go передаём в env.
-      - name: Путь к Go
-        shell: bash
-        run: echo "GO_BIN=$(dirname "$(command -v go)")" >> "$GITHUB_ENV"
-
       - name: Зависимости Fyne (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -143,12 +138,14 @@ jobs:
         if: runner.os == 'Windows' && matrix.toolchain != 'msys2-clangarm64'
         run: choco install mingw -y --no-progress
 
-      - name: MSYS2 CLANGARM64 (Windows arm64)
+      - name: llvm-mingw (Windows arm64)
         if: matrix.toolchain == 'msys2-clangarm64'
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: CLANGARM64
-          install: mingw-w64-clang-aarch64-toolchain
+        shell: pwsh
+        run: |
+          $url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-x86_64.zip"
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\llvm-mingw.zip" $url
+          Expand-Archive -Path "$env:RUNNER_TEMP\llvm-mingw.zip" -DestinationPath "$env:RUNNER_TEMP\llvm-mingw"
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:RUNNER_TEMP\llvm-mingw\llvm-mingw-20261202-ucrt-x86_64\bin"
 
       - name: Тесты installer-core
         working-directory: installer
@@ -182,17 +179,16 @@ jobs:
             ./cmd/tgpwa-install-server
           test -s "dist/tgpwa-install-server-${GOOS}-${GOARCH}${{ matrix.ext }}"
 
-      - name: Сборка мастера (Windows arm64, CLANGARM64)
+      - name: Сборка мастера (Windows arm64, llvm-mingw)
         if: matrix.toolchain == 'msys2-clangarm64'
         working-directory: installer
-        shell: msys2 {0}
+        shell: bash
         env:
           CGO_ENABLED: "1"
           GOOS: windows
           GOARCH: arm64
-          CC: clang
+          CC: aarch64-w64-mingw32-clang
         run: |
-          export PATH="$GO_BIN:$PATH"
           mkdir -p dist
           go build -tags gui -trimpath -ldflags "-s -w" \
             -o "dist/tgpwa-install-server-windows-arm64.exe" \
