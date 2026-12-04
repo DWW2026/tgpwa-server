@@ -102,6 +102,13 @@ jobs:
             os: windows
             arch: amd64
             ext: ".exe"
+          # Windows arm64 кросс-компилируется на x64-раннере через MSYS2
+          # CLANGARM64 (aarch64-w64-mingw32-clang).
+          - runner: windows-latest
+            os: windows
+            arch: arm64
+            ext: ".exe"
+            toolchain: msys2-clangarm64
           # Intel-раннеры macos-13 сняты; собираем amd64
           # кросс-компиляцией на arm64-раннере через clang -arch x86_64.
           - runner: macos-latest
@@ -127,9 +134,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgl1-mesa-dev xorg-dev libxxf86vm-dev
 
-      - name: Компилятор для cgo (Windows)
-        if: runner.os == 'Windows'
+      - name: Компилятор для cgo (Windows amd64)
+        if: runner.os == 'Windows' && matrix.toolchain != 'msys2-clangarm64'
         run: choco install mingw -y --no-progress
+
+      - name: MSYS2 CLANGARM64 (Windows arm64)
+        if: matrix.toolchain == 'msys2-clangarm64'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          install: mingw-w64-clang-aarch64-toolchain
 
       - name: Тесты installer-core
         working-directory: installer
@@ -140,6 +154,7 @@ jobs:
         run: go test ./core/... -count=1
 
       - name: Сборка мастера
+        if: matrix.toolchain != 'msys2-clangarm64'
         working-directory: installer
         shell: bash
         env:
@@ -161,6 +176,35 @@ jobs:
             -o "dist/tgpwa-install-server-${GOOS}-${GOARCH}${{ matrix.ext }}" \
             ./cmd/tgpwa-install-server
           test -s "dist/tgpwa-install-server-${GOOS}-${GOARCH}${{ matrix.ext }}"
+
+      - name: Сборка мастера (Windows arm64, CLANGARM64)
+        if: matrix.toolchain == 'msys2-clangarm64'
+        working-directory: installer
+        shell: msys2 {0}
+        env:
+          CGO_ENABLED: "1"
+          GOOS: windows
+          GOARCH: arm64
+          CC: clang
+        run: |
+          mkdir -p dist
+          go build -tags gui -trimpath -ldflags "-s -w" \
+            -o "dist/tgpwa-install-server-windows-arm64.exe" \
+            ./cmd/tgpwa-install-server
+          test -s "dist/tgpwa-install-server-windows-arm64.exe"
+
+      - name: Проверка архитектуры PE (Windows arm64)
+        if: matrix.toolchain == 'msys2-clangarm64'
+        shell: pwsh
+        run: |
+          $path = "installer/dist/tgpwa-install-server-windows-arm64.exe"
+          $bytes = [System.IO.File]::ReadAllBytes($path)
+          $peOff = [System.BitConverter]::ToUInt32($bytes, 0x3C)
+          $sig = [System.BitConverter]::ToUInt32($bytes, $peOff)
+          if ($sig -ne 0x00004550) { throw "не PE-файл" }
+          $machine = [System.BitConverter]::ToUInt16($bytes, $peOff + 4)
+          if ($machine -ne 0xAA64) { throw ("machine=0x{0:X4}, ожидалось 0xAA64 (ARM64)" -f $machine) }
+          Write-Host "PE ARM64 OK"
 
       - name: Выгрузка мастера
         uses: actions/upload-artifact@v4
