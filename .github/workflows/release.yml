@@ -119,7 +119,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.22"
+          go-version: "1.23"
 
       - name: Зависимости Fyne (Linux)
         if: runner.os == 'Linux'
@@ -133,6 +133,10 @@ jobs:
 
       - name: Тесты installer-core
         working-directory: installer
+        # core/* — чистый Go; CGO_ENABLED=0 исключает dyld "missing LC_UUID"
+        # на свежих macOS при внутренней линковке.
+        env:
+          CGO_ENABLED: "0"
         run: go test ./core/... -count=1
 
       - name: Сборка мастера
