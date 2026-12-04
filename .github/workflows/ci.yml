@@ -114,6 +114,47 @@ jobs:
         working-directory: installer
         run: go vet ./... && go vet -tags gui ./...
 
+  # Кросс-сборка мастера под Windows arm64 через llvm-mingw
+  # (aarch64-w64-mingw32-clang, x64-hosted) на стандартном x64-раннере.
+  installer-windows-arm64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - name: llvm-mingw (кросс-тулчейн aarch64-w64-mingw32)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-x86_64.zip"
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\llvm-mingw.zip" $url
+          Expand-Archive -Path "$env:RUNNER_TEMP\llvm-mingw.zip" -DestinationPath "$env:RUNNER_TEMP\llvm-mingw"
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:RUNNER_TEMP\llvm-mingw\llvm-mingw-20261202-ucrt-x86_64\bin"
+      - name: Сборка GUI (windows/arm64)
+        working-directory: installer
+        shell: bash
+        env:
+          CGO_ENABLED: "1"
+          GOOS: windows
+          GOARCH: arm64
+          CC: aarch64-w64-mingw32-clang
+        run: |
+          mkdir -p dist
+          go build -tags gui -trimpath -ldflags "-s -w" \
+            -o dist/tgpwa-install-server-windows-arm64.exe ./cmd/tgpwa-install-server
+          test -s dist/tgpwa-install-server-windows-arm64.exe
+      - name: Проверка архитектуры PE
+        shell: pwsh
+        run: |
+          $path = "installer/dist/tgpwa-install-server-windows-arm64.exe"
+          $bytes = [System.IO.File]::ReadAllBytes($path)
+          $peOff = [System.BitConverter]::ToUInt32($bytes, 0x3C)
+          $sig = [System.BitConverter]::ToUInt32($bytes, $peOff)
+          if ($sig -ne 0x00004550) { throw "не PE-файл" }
+          $machine = [System.BitConverter]::ToUInt16($bytes, $peOff + 4)
+          if ($machine -ne 0xAA64) { throw ("machine=0x{0:X4}, ожидалось 0xAA64 (ARM64)" -f $machine) }
+          Write-Host "PE ARM64 OK"
+
   # Интеграционный тест SSH-транспорта мастера против настоящего sshd
   # в контейнере (парольная аутентификация, SFTP, Detect).
   ssh-integration:
