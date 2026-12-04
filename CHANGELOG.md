@@ -2,6 +2,16 @@
 
 Формат: [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версионирование — SemVer.
 
+## [0.1.5] - 2026-12-04
+
+### Added
+- UI smoke-тесты Fyne под `xvfb` (headless-автозавершение по
+  `TGPWA_GUI_SMOKE`) и проверки, что секреты не попадают в лог, argv и
+  сохранённые профили (`core/runner`, `core/profile`, `cmd`).
+- Кросс-сборка мастеров под Windows `arm64` через llvm-mingw
+  (`aarch64-w64-mingw32-clang`) на x64-раннере; запись `windows/arm64` в
+  матрице релиза и проверка `PE machine = 0xAA64` в CI.
+
 ## [Unreleased]
 
 ### Changed
