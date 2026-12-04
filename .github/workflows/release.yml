@@ -109,17 +109,19 @@ jobs:
             arch: arm64
             ext: ".exe"
             toolchain: msys2-clangarm64
-          # Intel-раннеры macos-13 сняты; собираем amd64
-          # кросс-компиляцией на arm64-раннере через clang -arch x86_64.
-          - runner: macos-latest
+          # macOS собираем на Intel-раннере: amd64 нативно, arm64 — кросс
+          # через clang -arch arm64 (arm64-раннеры часто недоступны по
+          # capacity). Это убирает зависимость релиза от arm64-пула.
+          - runner: macos-15-intel
             os: darwin
             arch: amd64
             ext: ""
-            cc: "clang -arch x86_64"
-          - runner: macos-latest
+          - runner: macos-15-intel
             os: darwin
             arch: arm64
             ext: ""
+            cc: "clang"
+            cc_arch: "arm64"
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -170,8 +172,8 @@ jobs:
           fi
           if [ -n "${{ matrix.cc }}" ]; then
             export CC="${{ matrix.cc }}"
-            export CGO_CFLAGS="-arch x86_64"
-            export CGO_LDFLAGS="-arch x86_64"
+            export CGO_CFLAGS="-arch ${{ matrix.cc_arch }}"
+            export CGO_LDFLAGS="-arch ${{ matrix.cc_arch }}"
           fi
           mkdir -p dist
           go build -tags gui -trimpath -ldflags "-s -w" \
